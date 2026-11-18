@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#05070b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>استودیو کارگردانی زنده | PRISM LiveDeck Pro v6.3 Sync & 720p</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+    <!-- Vazirmatn & JetBrains Mono Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- MQTT.js + QRCode -->
+    <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#05070b',
+                            900: '#0a0e17',
+                            800: '#111827',
+                            700: '#1e293b',
+                            pgm: '#ef4444',
+                            accent: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #05070b;
+            color: #f8fafc;
+            font-family: 'Vazirmatn', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #0a0e17; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+
+        .tally-pgm {
+            box-shadow: inset 0 0 0 4px #ef4444, 0 0 20px rgba(239, 68, 68, 0.35);
+        }
+        .tally-screen-pgm {
+            box-shadow: inset 0 0 0 8px #ef4444, inset 0 0 32px rgba(239, 68, 68, 0.5);
+        }
+        .checkerboard {
+            background-color: #090d16;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col justify-between bg-studio-950 text-slate-100 overflow-hidden">
+
+    <!-- ================= TOP HEADER BAR ================= -->
+    <header class="h-[44px] shrink-0 bg-studio-900/95 border-b border-slate-800/80 px-2.5 flex items-center justify-between gap-1.5 z-50 backdrop-blur-md">
+        <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-md">
+                <span id="header-pulse" class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                <span class="font-mono font-bold text-[11px] tracking-wider text-red-400">PRISM<span class="text-slate-100">DECK</span></span>
+                <span class="text-[9px] bg-emerald-600 text-white px-1.5 rounded font-mono font-bold">v6.3 SYNC</span>
+            </div>
+            <button onclick="switchRole('launcher')" id="btn-back-home" class="hidden text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded border border-slate-700 transition">
+                ⇄ تغییر نقش
+            </button>
+            <button onclick="downloadStandaloneHtml()" class="text-[11px] bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 px-2 py-0.5 rounded transition" title="دانلود فایل HTML مستقل">
+                ⬇️ دانلود HTML
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs">
+            <button onclick="forceEnableWakeLock()" id="wakelock-badge" class="flex items-center gap-1 bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded text-[10px] text-emerald-300 transition">
+                <span id="wakelock-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="wakelock-label">☀️ بیداری فعال</span>
+            </button>
+
+            <div id="fps-badge" class="hidden sm:flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded font-mono text-[10px] text-cyan-400">
+                <span id="fps-counter">30 FPS</span>
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded font-mono text-[10px]">
+                <span id="mqtt-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                <span id="mqtt-label" class="text-slate-300">MQTT</span>
+            </div>
+
+            <div id="connection-badge" class="flex items-center gap-1 bg-slate-800/90 border border-slate-700 px-2 py-0.5 rounded-full">
+                <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="conn-text" class="text-[10px] font-medium text-slate-300">آماده</span>
+            </div>
+
+            <div id="room-badge" class="hidden items-center gap-1 bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 px-2 py-0.5 rounded font-mono text-[11px]">
+                <span>کد:</span>
+                <strong id="header-room-id" class="text-white tracking-widest">0000</strong>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 1. ROLE LAUNCHER VIEW ================= -->
+    <main id="view-launcher" class="flex-1 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
+        <div class="absolute -top-32 -right-32 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-3xl w-full space-y-5 z-10 my-auto">
+            <div class="text-center space-y-2">
+                <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+                    <span>⚡ نسخه ۶.۳ • سینک دقیق صدا و تصویر مجری در ضبط • تاخیر هماهنگ‌سازی ویدیو برای ری‌اکت • کد پیش‌فرض 0000</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-black tracking-tight text-white">
+                    استودیوی کارگردانی و سوییچر زنده تلویزیونی
+                </h1>
+                <p class="text-slate-400 text-xs md:text-sm max-w-xl mx-auto leading-relaxed">
+                    اتصال مستقیم دو گوشی روی هات‌اسپات (LAN P2P) با کد پیش‌فرض 0000، همگام‌سازی صوت و تصویر در ضبط MP4 و تاخیر هوشمند مدیا برای ری‌اکت راحت‌تر.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Card 1: Wireless Camera Node -->
+                <div onclick="initCameraNodeRole()" class="group cursor-pointer bg-studio-900/90 hover:bg-studio-800 border-2 border-slate-800 hover:border-emerald-500/70 rounded-2xl p-5 transition-all duration-200 flex flex-col justify-between shadow-xl">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-semibold">گوشی اول • CAMERA 1 UNIT</span>
+                            <h2 class="text-lg font-bold text-white mt-0.5">۱. واحد دوربین فیلمبردار (720p HD)</h2>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            اتصال با کد پیش‌فرض 0000 (قابل تغییر دستی)، ارسال تصویر 720p واقعی با همگام‌سازی پایدار صدا و تصویر.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-emerald-400">
+                        <span>راه‌اندازی دوربین فیلمبردار</span>
+                        <span>←</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Director Switcher Desk -->
+                <div onclick="initDirectorRole()" class="group cursor-pointer bg-studio-900/90 hover:bg-studio-800 border-2 border-blue-500/40 hover:border-blue-500 rounded-2xl p-5 transition-all duration-200 flex flex-col justify-between shadow-xl">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-blue-400 font-semibold">گوشی دوم • DIRECTOR DESK</span>
+                            <h2 class="text-lg font-bold text-white mt-0.5">۲. میز کارگردانی و ضبط مستر (720p HD)</h2>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            کد پیش‌فرض 0000، ضبط پیوسته بدون افت فریم و از دست رفتن سینک مجری، و کنترل تاخیر/سرعت ویدیو برای ری‌اکت دقیق.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-blue-400">
+                        <span>ورود به اتاق فرمان</span>
+                        <span>←</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= 2. WIRELESS CAMERA NODE VIEW ================= -->
+    <section id="view-camera-node" class="hidden flex-1 flex flex-col justify-between bg-black overflow-hidden relative p-2 gap-1.5">
+        <div id="cam-tally-border" class="absolute inset-0 pointer-events-none z-30 transition-all duration-200"></div>
+
+        <!-- OLED Power-Saver Dimmer Overlay -->
+        <div id="cam-oled-dimmer" onclick="toggleCameraOledDimmer(false)" class="hidden absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-6 text-center cursor-pointer">
+            <div class="space-y-3 max-w-xs">
+                <div class="w-3 h-3 rounded-full bg-emerald-500 animate-ping mx-auto"></div>
+                <div class="text-sm font-bold text-emerald-400">حالت کم‌نور (ضد خاموشی صفحه) فعال است</div>
+                <div class="text-xs text-slate-400">دوربین در حال ارسال تصویر و صدای زنده است. برای بازگشت نور صفحه، یک بار لمس کنید.</div>
+                <div class="font-mono text-lg text-white pt-2" id="dimmer-pin-label">PIN: 0000</div>
+            </div>
+        </div>
+
+        <!-- Top Compact Bar -->
+        <div class="relative z-40 bg-studio-900/95 border border-slate-800 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5">
+                <div id="cam-tally-pill" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[10px] flex items-center gap-1">
+                    <span id="cam-tally-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="cam-tally-label">STANDBY</span>
+                </div>
+                <div class="bg-black/80 border border-emerald-500/50 rounded-lg px-2 py-0.5 flex items-center gap-1">
+                    <span class="text-[10px] text-slate-300">کد:</span>
+                    <input id="cam-pin-input" type="text" maxlength="6" value="0000" class="w-14 bg-slate-900 border border-slate-700 rounded px-1 py-0.5 font-mono text-xs font-black text-emerald-400 text-center tracking-widest outline-none focus:border-emerald-400">
+                    <button onclick="applyCustomCameraPin()" class="text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white px-1.5 py-0.5 rounded font-bold" title="اعمال کد جدید">تغییر</button>
+                    <button onclick="toggleQrModal(true)" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/40 font-mono">QR</button>
+                </div>
+                <button onclick="toggleCameraOledDimmer(true)" class="text-[10px] bg-slate-800 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-lg font-bold">
+                    🌙 کم‌نور
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <select id="cam-lens-select" onchange="changePhysicalLens(this.value)" class="bg-slate-950 border border-slate-700 text-white text-[10px] rounded-lg px-2 py-1 outline-none max-w-[160px]">
+                    <option value="">شناسایی لنزها...</option>
+                </select>
+                <span class="bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] rounded-lg px-2 py-1 font-bold">720p HD</span>
+            </div>
+        </div>
+
+        <!-- Compact Viewfinder Container -->
+        <div class="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+            <div class="relative w-[70%] max-w-[440px] h-full max-h-[38dvh] bg-studio-900/90 border-2 border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center shadow-2xl">
+                <video id="cam-local-video" autoplay playsinline muted class="w-full h-full object-contain"></video>
+
+                <!-- Hardware Status Overlay -->
+                <div class="absolute top-1.5 left-1.5 z-30 bg-black/75 backdrop-blur px-2 py-1 rounded-md border border-white/10 font-mono text-[9px] text-slate-300 space-y-0.5 pointer-events-none">
+                    <div id="cam-res-indicator">RES: 1280x720</div>
+                    <div id="cam-rot-indicator" class="text-amber-400">ROT: 270°</div>
+                    <div id="cam-zoom-indicator" class="text-emerald-400">ZOOM: 1.0x</div>
+                </div>
+
+                <!-- Director Intercom Toast -->
+                <div id="cam-intercom-toast" class="hidden absolute inset-x-2 top-2 z-50 bg-amber-500 text-black font-black px-3 py-1.5 rounded-xl shadow-2xl border border-white text-xs text-center animate-bounce">
+                    فرمان کارگردان: <span id="cam-intercom-text">آماده باشید!</span>
+                </div>
+
+                <!-- Permission Overlay -->
+                <div id="cam-permission-overlay" class="hidden absolute inset-0 z-40 bg-slate-950/95 flex flex-col items-center justify-center p-3 text-center">
+                    <p id="cam-error-reason" class="text-[11px] text-slate-300 mb-2">لطفاً مجوز دوربین و میکروفون را تایید کنید.</p>
+                    <button onclick="retryCameraPermission()" class="px-3 py-1.5 bg-emerald-600 text-white font-bold text-xs rounded-lg">
+                        📷 فعال‌سازی دوربین و میکروفون
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Hardware Controls -->
+        <div class="relative z-40 bg-studio-900/95 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2 shrink-0">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10px] font-bold text-emerald-400">🔭 لنزهای اپتیکال و زوم سخت‌افزاری:</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="switchOpticalStep(0.6)" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-cyan-300 border border-cyan-500/30">0.6x</button>
+                        <button type="button" onclick="switchOpticalStep(1.0)" class="px-2 py-0.5 rounded bg-emerald-700 text-[10px] font-mono text-white font-bold">1x اصلی</button>
+                        <button type="button" onclick="switchOpticalStep(2.0)" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-amber-300 border border-amber-500/30">2x زوم</button>
+                        <button type="button" onclick="switchOpticalStep(3.0)" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-purple-300 border border-purple-500/30">3x تله</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="cam-zoom-slider" type="range" min="1" max="8" step="0.1" value="1" oninput="scheduleCameraZoom(this.value)" class="flex-1 h-1.5 accent-emerald-500 cursor-pointer">
+                    <span id="cam-zoom-val" class="font-mono text-[10px] text-white w-8 text-left">1.0x</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1">
+                    <button onclick="rotateCameraFeedFromNode()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">
+                        📐 چرخش (<span id="cam-btn-rot-val">270°</span>)
+                    </button>
+                    <button onclick="flipLocalCamera()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-bold">
+                        🔄 عقب/سلفی
+                    </button>
+                    <button onclick="triggerRefocus()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 border border-slate-700 text-[10px] font-bold">
+                        🎯 فوکوس
+                    </button>
+                    <button onclick="toggleTorch()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-bold">
+                        🔦 فلاش
+                    </button>
+                    <button type="button" onclick="cycleCameraColorBoost()" id="btn-cam-color-boost" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold">
+                        🎨 رنگ: عادی
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1 flex-1 max-w-xs">
+                    <span class="text-[10px] text-emerald-300 whitespace-nowrap">🎙️ میکروفون:</span>
+                    <select id="cam-audio-input-select" onchange="changeAudioInput(this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-[10px] text-white outline-none truncate">
+                        <option value="">میکروفون پیش‌فرض گوشی</option>
+                    </select>
+                    <button type="button" onclick="refreshAudioInputs()" class="text-[10px] px-1.5 py-1 rounded bg-slate-800 text-slate-200">🔄</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 3. DIRECTOR SWITCHER STUDIO VIEW ================= -->
+    <section id="view-director" class="hidden flex-1 flex flex-col bg-studio-950 overflow-y-auto">
+
+        <!-- Top Connection & Recording Toolbar -->
+        <div class="bg-studio-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden focus-within:border-emerald-500">
+                    <span class="px-2 text-xs text-slate-400">🔗 کد دوربین ۱:</span>
+                    <input id="dir-connect-input" type="text" maxlength="6" value="0000" placeholder="0000" class="bg-transparent text-white font-mono font-bold text-sm w-20 px-1.5 py-1 outline-none text-center tracking-widest">
+                    <button onclick="connectToWirelessCamera()" id="btn-dir-connect" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 transition">
+                        اتصال بی‌سیم
+                    </button>
+                </div>
+
+                <button onclick="cycleCam1Rotation()" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition">
+                    <span>📐 چرخش دوربین ۱:</span>
+                    <span id="dir-rot-badge" class="font-mono">270°</span>
+                </button>
+
+                <button onclick="cycleDirectorColorBoost()" id="btn-dir-color-boost" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold transition">
+                    🎨 رنگ دوربین: عادی (شیائومی)
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="bg-slate-950 border border-cyan-500/30 text-cyan-300 font-mono text-xs px-2.5 py-1.5 rounded-lg font-bold">
+                    ⚡ 720p HD (سینک پایدار)
+                </span>
+
+                <button onclick="toggleRecording()" id="btn-record-pgm" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-lg shadow-red-600/20 flex items-center gap-1.5 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                    <span id="btn-record-label">ضبط مستر خروجی (MP4)</span>
+                </button>
+
+                <button onclick="takeProgramSnapshot()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg" title="ثبت عکس">
+                    📸
+                </button>
+            </div>
+
+            <!-- Status & Download Bar -->
+            <div class="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5">
+                <div id="recording-status-visible" role="status" aria-live="polite" class="text-[11px] leading-5 text-slate-200">
+                    آماده ضبط مستر MP4 (720p) • کد پیش‌فرض: 0000 • سینک صدا و تصویر مجری + تاخیر هماهنگ‌سازی ویدیو فعال است.
+                </div>
+                <div id="recorded-download-slot" class="hidden shrink-0"></div>
+            </div>
+
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-1">
+                <div id="video-diagnostic-visible" role="status" aria-live="polite" class="text-[10px] leading-5 text-slate-400">
+                    وضعیت تصویر و شبکه: منتظر اتصال دوربین ۱ (کد 0000) روی هات‌اسپات (چرخش پیش‌فرض: 270°)
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="p2p-route-badge" class="text-[10px] font-mono text-emerald-400">⚡ مسیر مستقیم هات‌اسپات (P2P) آماده</span>
+                    <button type="button" onclick="forceRefreshVideoStreams()" class="text-[10px] bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded font-bold transition">
+                        🔄 بازخوانی تصویر
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Single Master Broadcast Monitor: PROGRAM (PGM - ON AIR - LOCKED 1280x720) -->
+        <div class="p-3 max-w-4xl mx-auto w-full">
+            <div class="bg-studio-900 rounded-xl border border-slate-800 overflow-hidden flex flex-col shadow-2xl">
+                <div class="bg-red-950/50 border-b border-red-500/30 px-3 py-1.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                        <span class="font-mono font-bold text-xs text-red-400 tracking-wider">PROGRAM (PGM) • تصویر نهایی روی آنتن</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="pgm-source-label" class="font-mono text-xs bg-red-500/20 text-red-300 px-2 py-0.5 rounded">CAM 1</span>
+                        <span id="pgm-res-badge" class="font-mono text-[10px] text-emerald-400">720p HD NATIVE</span>
+                    </div>
+                </div>
+                <div class="relative aspect-video checkerboard flex items-center justify-center overflow-hidden tally-pgm">
+                    <canvas id="canvas-pgm" width="1280" height="720" class="w-full h-full object-contain"></canvas>
+                </div>
+                <!-- Play / Pause + Audio Balance + Sync Controls Under PGM -->
+                <div class="bg-slate-950/95 border-t border-slate-800 px-3 py-2 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-pgm-play-pause" onclick="togglePgmPlayPause()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition">
+                                <span id="pgm-play-pause-icon">⏯</span>
+                                <span id="pgm-play-pause-label">پخش / مکث ویدیو (Play/Pause)</span>
+                            </button>
+                            <select id="media-speed-select" onchange="setMediaPlaybackRate(this.value)" class="bg-slate-900 border border-slate-700 text-cyan-300 font-mono text-[11px] rounded-lg px-2 py-1.5 outline-none" title="سرعت پخش ویدیو برای ری‌اکت راحت‌تر">
+                                <option value="1">1.0x عادی</option>
+                                <option value="0.9">0.9x کمی آهسته</option>
+                                <option value="0.8">0.8x آهسته</option>
+                            </select>
+                            <button type="button" id="btn-rec-pause-resume" onclick="togglePauseResumeRecording()" class="hidden bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg items-center gap-1 transition">
+                                <span>⏯ مکث/ادامه ضبط</span>
+                            </button>
+                        </div>
+
+                        <!-- Volume Balance: Video High (135%), Presenter Low (45%) -->
+                        <div class="flex flex-wrap items-center gap-3 text-[10px]">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-blue-300 font-bold">🎬 صدای ویدیو:</span>
+                                <input type="range" min="0" max="200" value="135" oninput="setVolumeBalance('media', this.value)" class="w-20 h-1.5 accent-blue-500 cursor-pointer">
+                                <span id="vol-media-lbl" class="font-mono text-blue-300 w-8">135%</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-emerald-300 font-bold">🎙️ صدای مجری:</span>
+                                <input type="range" min="0" max="150" value="45" oninput="setVolumeBalance('cam1', this.value)" class="w-20 h-1.5 accent-emerald-500 cursor-pointer">
+                                <span id="vol-cam1-lbl" class="font-mono text-emerald-300 w-8">45%</span>
+                            </div>
+                        </div>
+
+                        <span id="pgm-playback-status" class="text-[11px] font-mono text-emerald-400">▶ LIVE • دوربین زنده فعال است</span>
+                    </div>
+
+                    <!-- Sync Calibration Row: Presenter Lip-Sync + Media Reaction Delay -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-slate-800/80 text-[10px]">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-amber-300 font-bold">🎚️ تاخیر صدای مجری (سینک لب):</span>
+                            <input id="cam1-sync-slider" type="range" min="0" max="400" step="10" value="60" oninput="setCam1AudioSyncDelay(this.value)" class="w-24 h-1.5 accent-amber-500 cursor-pointer">
+                            <span id="cam1-sync-lbl" class="font-mono text-amber-300 w-12">60ms</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-cyan-300 font-bold">⏱️ تاخیر ویدیو برای هماهنگی با مجری (ری‌اکت):</span>
+                            <input id="media-sync-slider" type="range" min="0" max="800" step="20" value="240" oninput="setMediaReactionDelay(this.value)" class="w-24 h-1.5 accent-cyan-500 cursor-pointer">
+                            <span id="media-sync-lbl" class="font-mono text-cyan-300 w-12">240ms</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Switcher Deck & Control Tabs -->
+        <div class="px-3 pb-6 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+
+            <!-- Left Column: Direct Program Switcher -->
+            <div class="lg:col-span-5 bg-studio-900 border border-slate-800 rounded-xl p-3 flex flex-col justify-between space-y-3">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold text-slate-200">🎛️ سوییچ مستقیم روی آنتن (DIRECT PGM)</h3>
+                        <span class="text-[10px] font-mono text-red-400">کات آنی</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2" id="pgm-buttons-grid">
+                        <button onclick="directCutToProgram('cam1')" data-pgm="cam1" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border-2 border-red-500 bg-red-500/20 text-white transition flex flex-col items-center gap-1">
+                            <span>📹 CAM 1</span>
+                            <span class="text-[10px] text-red-200">دوربین تمام‌صفحه</span>
+                        </button>
+                        <button onclick="directCutToProgram('media')" data-pgm="media" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1">
+                            <span>🎬 MEDIA</span>
+                            <span class="text-[10px] text-slate-400">پخش فیلم/عکس</span>
+                        </button>
+                        <button onclick="directCutToProgram('pip')" data-pgm="pip" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1">
+                            <span>🖼️ PiP</span>
+                            <span class="text-[10px] text-slate-400">مربع عادی (۱/۳ چپ)</span>
+                        </button>
+                        <button onclick="directCutToProgram('pip_lg')" data-pgm="pip_lg" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1">
+                            <span>🔲 PiP +25%</span>
+                            <span class="text-[10px] text-slate-400">مربع بزرگ (برش ۲/۱۲)</span>
+                        </button>
+                        <button onclick="directCutToProgram('split')" data-pgm="split" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1">
+                            <span>◫ SPLIT 50:50</span>
+                            <span class="text-[10px] text-slate-400">دو قاب ۵۰/۵۰</span>
+                        </button>
+                        <button onclick="directCutToProgram('split23')" data-pgm="split23" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1">
+                            <span>◧ SPLIT 2/3</span>
+                            <span class="text-[10px] text-slate-400">۲/۳ دوربین + ۱/۳ ویدیو</span>
+                        </button>
+                        <button onclick="directCutToProgram('slate')" data-pgm="slate" class="pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1 col-span-2">
+                            <span>⏸️ SLATE • کارت انتظار</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl px-3 py-2 text-[11px] text-slate-400 leading-relaxed">
+                    💡 اگر ویدیوی در حال پخش جلوتر از واکنش مجری است، اسلایدر <strong class="text-cyan-300">«تاخیر ویدیو برای هماهنگی با مجری»</strong> را روی ۲۰۰ تا ۳۰۰ms بگذارید (پیش‌فرض ۲۴۰ms).
+                </div>
+            </div>
+
+            <!-- Right Column: Remote PTZ + Rotation & Media Player -->
+            <div class="lg:col-span-7 bg-studio-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden">
+
+                <div class="grid grid-cols-2 bg-slate-950 border-b border-slate-800 text-xs font-bold">
+                    <button onclick="switchDirectorTab('ptz')" id="tab-btn-ptz" class="py-2.5 text-emerald-400 border-b-2 border-emerald-500 bg-slate-900/60">📡 کنترل لنز و چرخش دوربین ۱</button>
+                    <button onclick="switchDirectorTab('media')" id="tab-btn-media" class="py-2.5 text-slate-400 hover:text-white">🎬 پخش فیلم و عکس (Media)</button>
+                </div>
+
+                <!-- TAB 1: Remote Camera Lens, 270° Default Orientation & Hardware Zoom -->
+                <div id="tab-content-ptz" class="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-amber-500/40 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-amber-300 font-bold">📐 زاویه چرخش تصویر دوربین ۱ (پیش‌فرض ۲۷۰ درجه):</span>
+                                <button onclick="toggleCam1Mirror()" id="btn-cam1-mirror" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-300">↔️ قرینه: خاموش</button>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button onclick="setCam1Rotation(0)" id="rot-btn-0" class="py-1.5 rounded bg-slate-800 text-slate-300 font-mono font-bold text-xs">0° عادی</button>
+                                <button onclick="setCam1Rotation(90)" id="rot-btn-90" class="py-1.5 rounded bg-slate-800 text-slate-300 font-mono font-bold text-xs">90° راست</button>
+                                <button onclick="setCam1Rotation(180)" id="rot-btn-180" class="py-1.5 rounded bg-slate-800 text-slate-300 font-mono font-bold text-xs">180° وارونه</button>
+                                <button onclick="setCam1Rotation(270)" id="rot-btn-270" class="py-1.5 rounded bg-amber-500 text-black font-mono font-bold text-xs">270° چپ</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">لنز فیزیکی گوشی دوربین ۱ (کیفیت ثابت 720p HD):</label>
+                            <select id="remote-lens-select" onchange="sendRemoteCommand({type:'setLens', deviceId: this.value})" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none">
+                                <option value="">پس از اتصال لیست می‌شود</option>
+                            </select>
+                        </div>
+
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-200 font-bold">🔭 سوییچ لنز اپتیکال و زوم سخت‌افزاری:</span>
+                                <span id="remote-zoom-label" class="font-mono text-emerald-400">1.0x</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1">
+                                <button type="button" onclick="sendRemoteOpticalStep(0.6)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-cyan-300 border border-cyan-500/30">0.6x اولترا</button>
+                                <button type="button" onclick="sendRemoteOpticalStep(1.0)" class="py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-[10px] font-mono text-white font-bold">1.0x اصلی</button>
+                                <button type="button" onclick="sendRemoteOpticalStep(2.0)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-amber-300 border border-amber-500/30">2.0x زوم</button>
+                                <button type="button" onclick="sendRemoteOpticalStep(3.0)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-purple-300 border border-purple-500/30">3.0x تله</button>
+                            </div>
+                            <input id="remote-zoom-slider" type="range" min="1" max="8" step="0.1" value="1" oninput="sendRemoteZoom(this.value)" class="w-full accent-emerald-500 cursor-pointer">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="sendRemoteCommand({type:'flip'})" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold py-1.5 rounded-lg border border-slate-700">
+                                🔄 سلفی/عقب
+                            </button>
+                            <button onclick="sendRemoteCommand({type:'refocus'})" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold py-1.5 rounded-lg border border-slate-700">
+                                🎯 فوکوس مجدد
+                            </button>
+                            <button onclick="sendRemoteCommand({type:'torch'})" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold py-1.5 rounded-lg border border-slate-700">
+                                🔦 فلاش
+                            </button>
+                        </div>
+
+                        <div class="flex gap-1.5">
+                            <input id="intercom-input" type="text" placeholder="ارسال پیام فوری به صفحه دوربین ۱..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                            <button onclick="sendIntercomMessage()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs px-3 py-1.5 rounded-lg">
+                                ارسال
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Media Player (B-Roll) -->
+                <div id="tab-content-media" class="hidden p-3 space-y-3 flex-1 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-300">بارگذاری ویدیو یا عکس از گالری:</label>
+                            <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold transition">
+                                <span>+ انتخاب فایل مدیا</span>
+                                <input type="file" id="media-file-input" accept="video/*,image/*" multiple class="hidden" onchange="handleMediaUpload(event)">
+                            </label>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="truncate pr-1 min-w-0">
+                                    <div id="media-filename" class="text-xs font-bold text-slate-200 truncate">فهرست پخش خالی است</div>
+                                    <div id="media-status" class="text-[10px] text-slate-400">چند ویدیو یا عکس انتخاب کنید</div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="toggleMediaPlayback()" id="btn-media-play" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-2.5 py-1.5 rounded font-bold">▶ پخش</button>
+                                    <button onclick="restartMedia()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2 py-1.5 rounded">⏮</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 items-center">
+                                <label class="text-[10px] text-slate-400">حالت پخش:</label>
+                                <select id="playlist-mode" onchange="state.mediaPlaylistMode = this.value" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+                                    <option value="sequence">پشت‌سرهم</option>
+                                    <option value="single">فقط مورد انتخابی (بازگشت خودکار به دوربین)</option>
+                                </select>
+                                <button onclick="playPlaylist()" class="bg-blue-700 hover:bg-blue-600 text-white text-[11px] px-2 py-1 rounded font-bold">▶ پخش فهرست</button>
+                                <button onclick="stopPlaylist()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] px-2 py-1 rounded">■ توقف</button>
+                                <button onclick="playPlaylistStep(-1)" class="bg-slate-800 text-slate-200 text-[11px] px-2 py-1 rounded">قبلی</button>
+                                <button onclick="playPlaylistStep(1)" class="bg-slate-800 text-slate-200 text-[11px] px-2 py-1 rounded">بعدی</button>
+                            </div>
+                            <ol id="media-playlist" class="space-y-1 max-h-40 overflow-y-auto text-[11px]">
+                                <li class="text-slate-500">هنوز فایلی اضافه نشده است.</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <button onclick="directCutToProgram('media')" class="w-full py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/40 rounded-lg text-xs font-bold transition">
+                        ⚡ نمایش فوری مدیا روی آنتن (PGM)
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= QR CODE MODAL ================= -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-slate-700 rounded-2xl max-w-xs w-full p-5 text-center space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400">اتصال سریع دوربین ۱</span>
+                <button onclick="toggleQrModal(false)" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <div id="qrcode-box" class="bg-white p-3 rounded-xl inline-block mx-auto"></div>
+            <div class="font-mono text-2xl font-black text-white tracking-widest" id="qr-pin-display">0000</div>
+        </div>
+    </div>
+
+    <!-- Hidden Media Elements for Mixing Engine -->
+    <div aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1280px;height:720px;opacity:0.001;overflow:hidden;pointer-events:none;z-index:-1">
+        <video id="hidden-cam1-video" width="1280" height="720" autoplay playsinline muted style="width:1280px;height:720px;object-fit:contain;pointer-events:none"></video>
+        <video id="hidden-media-video" width="1280" height="720" playsinline preload="metadata" crossorigin="anonymous" style="width:1280px;height:720px"></video>
+        <img id="hidden-media-img" alt="" style="width:auto;height:auto">
+    </div>
+
+    <!-- ================= APPLICATION LOGIC (v6.3 A/V Sync + Media Reaction Delay + Default PIN 0000) ================= -->
+    <script>
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ],
+            bundlePolicy: 'max-bundle',
+            rtcpMuxPolicy: 'require'
+        };
+
+        const state = {
+            appVersion: 6.3,
+            role: 'launcher',
+            pinCode: '0000',
+            mqttClient: null,
+            mqttConnected: false,
+            rtcPeerConn: null,
+            pendingIceCandidates: [],
+            remoteDescReady: false,
+            activeVideoSender: null,
+            activeAudioSender: null,
+            heartbeatTimer: null,
+            webrtcDisconnectedSince: 0,
+            lastRecoveryAt: 0,
+            lastOfferAt: 0,
+
+            // WakeLock & Keep-Awake
+            wakeLockSentinel: null,
+            keepAwakeAudioCtx: null,
+            keepAwakeTimer: null,
+
+            // Camera 1 Hardware & Audio (Locked to 720p HD)
+            localCamStream: null,
+            rawVideoTrack: null,
+            rawAudioTrack: null,
+            currentAudioDeviceId: '',
+            availableAudioInputs: [],
+            availableLenses: [],
+            currentDeviceId: '',
+            currentFacingMode: 'environment',
+            currentResHeight: 720,
+            currentZoom: 1.0,
+            zoomPending: false,
+            torchOn: false,
+            colorBoostLevel: 0,
+
+            // Orientation & Framing (Default 270 degrees)
+            cam1Rotation: 270,
+            cam1Mirror: false,
+            splitCropStartRatio: 0,
+
+            // Director Mixer State (PGM only, Locked 720p)
+            remoteCam1Stream: null,
+            pgmSource: 'cam1',
+
+            // Media Player & Playlist
+            mediaType: 'demo',
+            mediaPlaylist: [],
+            mediaPlaylistIndex: -1,
+            mediaPlaylistMode: 'sequence',
+            mediaPlaylistRunning: false,
+            mediaObjectUrls: [],
+            imageAdvanceTimer: null,
+            reactionOverlay: { x: 0.025, y: 0.66, size: 0.20 },
+
+            // Sync Calibration (Presenter Lip-Sync + Media Reaction Delay)
+            cam1SyncDelayMs: 60,
+            mediaSyncDelayMs: 240,
+            mediaPlaybackRate: 1.0,
+            mediaFrameBuffer: [],
+            mediaFrameCapturePending: false,
+            lastCapturedMediaTime: -1,
+
+            // WebAudio Mixer & MP4 Recording
+            audioCtx: null,
+            destNode: null,
+            gains: { cam1: 0.45, media: 1.35 },
+            sourceNodes: {},
+            gainNodes: {},
+            cam1DelayNode: null,
+            mediaDelayNode: null,
+            mediaRecorder: null,
+            recordedChunks: [],
+            isRecording: false,
+            activeRecMime: '',
+            persistentCanvasStream: null,
+            recordingTimer: null,
+            recordingStartAt: 0,
+            lastRecordedBlobUrl: null,
+            lastMqttCmdTs: 0
+        };
+
+        // ============================================================================
+        // 1. KEEP-AWAKE ENGINE (Screen WakeLock API + Silent Audio)
+        // ============================================================================
+        async function requestScreenWakeLock() {
+            const dot = document.getElementById('wakelock-dot');
+            const label = document.getElementById('wakelock-label');
+
+            if ('wakeLock' in navigator) {
+                try {
+                    if (state.wakeLockSentinel) {
+                        try { await state.wakeLockSentinel.release(); } catch (e) {}
+                    }
+                    state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+                    if (label) label.innerText = '☀️ قفل روشن';
+
+                    state.wakeLockSentinel.addEventListener('release', () => {
+                        if (document.visibilityState === 'visible' && state.role !== 'launcher') {
+                            requestScreenWakeLock();
+                        }
+                    });
+                } catch (err) {
+                    if (label) label.innerText = '☀️ بیداری صوتی';
+                }
+            }
+            startSilentAudioKeepAwake();
+        }
+
+        function startSilentAudioKeepAwake() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!state.keepAwakeAudioCtx) state.keepAwakeAudioCtx = new AudioCtx();
+                if (state.keepAwakeAudioCtx.state === 'suspended') {
+                    state.keepAwakeAudioCtx.resume().catch(() => {});
+                }
+                if (!state.keepAwakeTimer) {
+                    state.keepAwakeTimer = setInterval(() => {
+                        try {
+                            if (!state.keepAwakeAudioCtx) return;
+                            if (state.keepAwakeAudioCtx.state === 'suspended') {
+                                state.keepAwakeAudioCtx.resume().catch(() => {});
+                            }
+                            const osc = state.keepAwakeAudioCtx.createOscillator();
+                            const gain = state.keepAwakeAudioCtx.createGain();
+                            gain.gain.value = 0.0001;
+                            osc.frequency.value = 1;
+                            osc.connect(gain);
+                            gain.connect(state.keepAwakeAudioCtx.destination);
+                            osc.start();
+                            osc.stop(state.keepAwakeAudioCtx.currentTime + 0.05);
+                        } catch (e) {}
+                    }, 15000);
+                }
+            } catch (e) {}
+        }
+
+        function forceEnableWakeLock() {
+            requestScreenWakeLock();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                requestScreenWakeLock();
+                if (state.role !== 'launcher' && state.pinCode) {
+                    verifyAndHealConnections();
+                }
+            }
+        });
+
+        document.addEventListener('click', () => {
+            if (!state.wakeLockSentinel) requestScreenWakeLock();
+        }, { passive: true });
+
+        function toggleCameraOledDimmer(show) {
+            const dimmer = document.getElementById('cam-oled-dimmer');
+            const pinLbl = document.getElementById('dimmer-pin-label');
+            if (pinLbl) pinLbl.innerText = `PIN: ${state.pinCode || '0000'}`;
+            if (dimmer) dimmer.classList.toggle('hidden', !show);
+            requestScreenWakeLock();
+        }
+
+        // ============================================================================
+        // 2. DOWNLOAD STANDALONE HTML FILE
+        // ============================================================================
+        function downloadStandaloneHtml() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        // ============================================================================
+        // 3. ORIENTATION & ROTATION MATRIX (Default 270°)
+        // ============================================================================
+        function setCam1Rotation(deg) {
+            state.cam1Rotation = ((deg % 360) + 360) % 360;
+            const badge = document.getElementById('dir-rot-badge');
+            if (badge) badge.innerText = `${state.cam1Rotation}°`;
+
+            const camInd = document.getElementById('cam-rot-indicator');
+            if (camInd) camInd.innerText = `ROT: ${state.cam1Rotation}°`;
+
+            const camBtnVal = document.getElementById('cam-btn-rot-val');
+            if (camBtnVal) camBtnVal.innerText = `${state.cam1Rotation}°`;
+
+            [0, 90, 180, 270].forEach(d => {
+                const btn = document.getElementById(`rot-btn-${d}`);
+                if (btn) {
+                    btn.className = (d === state.cam1Rotation)
+                        ? 'py-1.5 rounded bg-amber-500 text-black font-mono font-bold text-xs'
+                        : 'py-1.5 rounded bg-slate-800 text-slate-300 font-mono font-bold text-xs';
+                }
+            });
+        }
+
+        function cycleCam1Rotation() {
+            const next = (state.cam1Rotation + 90) % 360;
+            setCam1Rotation(next);
+        }
+
+        function rotateCameraFeedFromNode() {
+            const next = (state.cam1Rotation + 90) % 360;
+            setCam1Rotation(next);
+            publishMqttSignal('cam-rotate', { rotation: next });
+        }
+
+        function toggleCam1Mirror() {
+            state.cam1Mirror = !state.cam1Mirror;
+            const btn = document.getElementById('btn-cam1-mirror');
+            if (btn) {
+                btn.innerText = state.cam1Mirror ? '↔️ قرینه: روشن' : '↔️ قرینه: خاموش';
+            }
+        }
+
+        // ============================================================================
+        // 4. HOTSPOT DIRECT P2P UNLOCK & BALANCED LIP-SYNC WEBRTC ENGINE
+        // ============================================================================
+        async function unlockHotspotLocalIpCandidates() {
+            if (!navigator.mediaDevices?.getUserMedia) return;
+            try {
+                const tmp = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                tmp.getTracks().forEach(t => t.stop());
+            } catch (e) {}
+        }
+
+        function boostSdpForHotspot720p(sdpStr) {
+            if (!sdpStr) return sdpStr;
+            let lines = sdpStr.split('\r\n');
+            let out = [];
+            for (let i = 0; i < lines.length; i++) {
+                out.push(lines[i]);
+                if (lines[i].startsWith('m=video')) {
+                    out.push('b=AS:4500');
+                    out.push('b=TIAS:4500000');
+                } else if (lines[i].startsWith('a=fmtp:') && !lines[i].includes('x-google-start-bitrate')) {
+                    out[out.length - 1] = lines[i] + ';x-google-min-bitrate=2800;x-google-start-bitrate=3800;x-google-max-bitrate=4800';
+                }
+            }
+            return out.join('\r\n');
+        }
+
+        async function enforceLowLatencyWebRTC(pc) {
+            if (!pc) return;
+            for (const sender of pc.getSenders()) {
+                if (!sender.track) continue;
+                if (sender.track.kind === 'video') {
+                    state.activeVideoSender = sender;
+                    try {
+                        if ('contentHint' in sender.track) sender.track.contentHint = 'detail';
+                        const params = sender.getParameters() || {};
+                        if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+                        params.encodings[0].maxBitrate = 4500000;
+                        params.encodings[0].maxFramerate = 30;
+                        params.encodings[0].scaleResolutionDownBy = 1.0;
+                        params.degradationPreference = 'maintain-resolution';
+                        await sender.setParameters(params);
+                    } catch (e) {}
+                } else if (sender.track.kind === 'audio') {
+                    state.activeAudioSender = sender;
+                    try {
+                        const params = sender.getParameters() || {};
+                        if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+                        params.encodings[0].maxBitrate = 128000;
+                        await sender.setParameters(params);
+                    } catch (e) {}
+                }
+            }
+        }
+
+        // Balanced 60ms playout target preserves WebRTC A/V lip-sync across long recordings instead of letting audio race ahead
+        function configureReceiverPlayout(pc) {
+            if (!pc || !pc.getReceivers) return;
+            try {
+                pc.getReceivers().forEach(receiver => {
+                    if (receiver.track && (receiver.track.kind === 'audio' || receiver.track.kind === 'video')) {
+                        if ('playoutDelayHint' in receiver) receiver.playoutDelayHint = 0.06;
+                        if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = 0.06;
+                    }
+                });
+            } catch (e) {}
+        }
+
+        // ============================================================================
+        // 5. CAMERA 1 AUDIO INPUTS & PHYSICAL LENSES (LOCKED 720p HD)
+        // ============================================================================
+        async function refreshAudioInputs() {
+            const select = document.getElementById('cam-audio-input-select');
+            if (!navigator.mediaDevices?.enumerateDevices || !select) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                state.availableAudioInputs = devices.filter(d => d.kind === 'audioinput');
+                const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                select.innerHTML = '<option value="">میکروفون پیش‌فرض گوشی</option>' + state.availableAudioInputs.map((d, i) =>
+                    `<option value="${esc(d.deviceId)}">${esc(d.label || `میکروفون ${i + 1}`)}</option>`
+                ).join('');
+                const activeId = state.rawAudioTrack?.getSettings?.().deviceId || state.currentAudioDeviceId;
+                if (activeId && state.availableAudioInputs.some(d => d.deviceId === activeId)) {
+                    select.value = activeId;
+                }
+            } catch (e) {}
+        }
+
+        async function changeAudioInput(deviceId) {
+            if (state.role !== 'camera') return;
+            try {
+                const audio = {
+                    echoCancellation: { ideal: false },
+                    noiseSuppression: { ideal: false },
+                    autoGainControl: { ideal: false }
+                };
+                if (deviceId) audio.deviceId = { exact: deviceId };
+                const candidateStream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+                const newTrack = candidateStream.getAudioTracks()[0];
+                if (!newTrack) return;
+                const oldTrack = state.rawAudioTrack;
+                if (state.activeAudioSender && state.rtcPeerConn && state.rtcPeerConn.signalingState !== 'closed') {
+                    await state.activeAudioSender.replaceTrack(newTrack);
+                }
+                if (state.localCamStream) {
+                    if (oldTrack) state.localCamStream.removeTrack(oldTrack);
+                    state.localCamStream.addTrack(newTrack);
+                }
+                state.rawAudioTrack = newTrack;
+                state.currentAudioDeviceId = newTrack.getSettings?.().deviceId || deviceId || '';
+                if (oldTrack && oldTrack !== newTrack) oldTrack.stop();
+            } catch (e) {}
+        }
+
+        function classifyLensRole(labelStr, index, total) {
+            const l = (labelStr || '').toLowerCase();
+            if (l.includes('front') || l.includes('user') || l.includes('selfie') || l.includes('سلفی')) return 'front';
+            if (l.includes('ultra') || l.includes('0.5') || l.includes('0.6') || l.includes('wide angle')) return 'ultrawide';
+            if (l.includes('tele') || l.includes('zoom') || l.includes('periscope') || l.includes('portrait') || l.includes('2x') || l.includes('3x') || l.includes('5x')) return 'tele';
+            if (total >= 3 && index === total - 1 && !l.includes('front')) return 'tele';
+            return 'wide';
+        }
+
+        async function enumeratePhysicalLenses() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(d => d.kind === 'videoinput');
+                state.availableLenses = videoDevices.map((d, idx) => {
+                    const rawLabel = d.label || `لنز دوربین ${idx + 1}`;
+                    const role = classifyLensRole(rawLabel, idx, videoDevices.length);
+                    const roleBadge = role === 'tele' ? '🔭 تله' : (role === 'ultrawide' ? '📐 اولتراواید' : (role === 'front' ? '🤳 سلفی' : '📷 اصلی'));
+                    return {
+                        deviceId: d.deviceId,
+                        label: `${roleBadge} • ${rawLabel}`,
+                        rawLabel,
+                        role
+                    };
+                });
+
+                const selectEl = document.getElementById('cam-lens-select');
+                if (selectEl && state.availableLenses.length > 0) {
+                    selectEl.innerHTML = state.availableLenses.map((l) =>
+                        `<option value="${l.deviceId}" ${l.deviceId === state.currentDeviceId ? 'selected' : ''}>${l.label}</option>`
+                    ).join('');
+                }
+                publishMqttSignal('lenses', { lenses: state.availableLenses, current: state.currentDeviceId });
+            } catch (e) {}
+        }
+
+        async function switchOpticalStep(targetFactor) {
+            const factor = Number(targetFactor) || 1.0;
+            const backLenses = (state.availableLenses || []).filter(l => l.role !== 'front');
+            let targetLens = null;
+
+            if (factor < 1.0) {
+                targetLens = backLenses.find(l => l.role === 'ultrawide') || backLenses[1] || backLenses[0];
+            } else if (factor >= 2.0) {
+                targetLens = backLenses.find(l => l.role === 'tele') || backLenses[backLenses.length - 1] || backLenses[0];
+            } else {
+                targetLens = backLenses.find(l => l.role === 'wide') || backLenses[0];
+            }
+
+            if (targetLens && targetLens.deviceId && targetLens.deviceId !== state.currentDeviceId && backLenses.length > 1) {
+                state.currentDeviceId = targetLens.deviceId;
+                const sel = document.getElementById('cam-lens-select');
+                if (sel) sel.value = targetLens.deviceId;
+                const sensorZoom = (targetLens.role === 'tele' && factor >= 2.0) ? Math.max(1.0, factor / 2.0) : Math.max(1.0, factor);
+                await startHardwareCamera({ deviceId: targetLens.deviceId });
+                scheduleCameraZoom(sensorZoom);
+                const ind = document.getElementById('cam-zoom-indicator');
+                if (ind) ind.innerText = `LENS: ${targetLens.role.toUpperCase()} (${factor}x)`;
+            } else {
+                scheduleCameraZoom(Math.max(1.0, factor));
+            }
+        }
+
+        function sendRemoteOpticalStep(factor) {
+            const f = Number(factor) || 1.0;
+            const lbl = document.getElementById('remote-zoom-label');
+            if (lbl) lbl.innerText = `${f.toFixed(1)}x`;
+            const sl = document.getElementById('remote-zoom-slider');
+            if (sl) sl.value = Math.max(1, f);
+            sendRemoteCommand({ type: 'opticalStep', value: f });
+        }
+
+        // ============================================================================
+        // 6. SAMSUNG S24 COLOR BOOST
+        // ============================================================================
+        function applyColorBoostUI(level) {
+            state.colorBoostLevel = level % 3;
+            const labels = [
+                '🎨 رنگ: عادی (شیائومی)',
+                '🎨 رنگ: زنده (سامسونگ S24)',
+                '🎨 رنگ: فوق‌زنده'
+            ];
+            const camBtn = document.getElementById('btn-cam-color-boost');
+            if (camBtn) {
+                camBtn.innerText = labels[state.colorBoostLevel];
+                camBtn.className = state.colorBoostLevel === 0
+                    ? 'px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold'
+                    : 'px-2 py-1 rounded-lg bg-emerald-600 border border-emerald-400 text-white text-[10px] font-bold';
+            }
+            const dirBtn = document.getElementById('btn-dir-color-boost');
+            if (dirBtn) {
+                dirBtn.innerText = labels[state.colorBoostLevel];
+                dirBtn.className = state.colorBoostLevel === 0
+                    ? 'text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold transition'
+                    : 'text-xs bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 px-2.5 py-1.5 rounded-lg font-bold transition';
+            }
+            const localVid = document.getElementById('cam-local-video');
+            if (localVid) {
+                localVid.style.filter = state.colorBoostLevel === 1
+                    ? 'saturate(1.42) contrast(1.08) brightness(1.03)'
+                    : (state.colorBoostLevel === 2 ? 'saturate(1.65) contrast(1.12) brightness(1.04)' : 'none');
+            }
+        }
+
+        async function applyHardwareSensorSaturation(level) {
+            const track = state.rawVideoTrack;
+            if (!track || !track.getCapabilities) return;
+            try {
+                const caps = track.getCapabilities();
+                const adv = {};
+                if (caps.saturation && typeof caps.saturation.max === 'number') {
+                    const minS = caps.saturation.min ?? 0;
+                    const maxS = caps.saturation.max ?? 100;
+                    const midS = (minS + maxS) / 2;
+                    adv.saturation = level === 0 ? midS : (level === 1 ? midS + (maxS - midS) * 0.55 : maxS * 0.9);
+                }
+                if (Object.keys(adv).length > 0) {
+                    await track.applyConstraints({ advanced: [adv] });
+                }
+            } catch (e) {}
+        }
+
+        function cycleCameraColorBoost() {
+            const next = (state.colorBoostLevel + 1) % 3;
+            applyColorBoostUI(next);
+            applyHardwareSensorSaturation(next);
+            publishMqttSignal('cam-color', { level: next });
+        }
+
+        function cycleDirectorColorBoost() {
+            const next = (state.colorBoostLevel + 1) % 3;
+            applyColorBoostUI(next);
+            sendRemoteCommand({ type: 'colorBoost', level: next });
+        }
+
+        // ============================================================================
+        // 7. HARDWARE CAMERA CAPTURE (LOCKED TO NATIVE 1280x720 30FPS)
+        // ============================================================================
+        async function startHardwareCamera(options = {}) {
+            if (state.localCamStream) {
+                state.localCamStream.getTracks().forEach(t => t.stop());
+            }
+
+            const videoConstraints = {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                frameRate: { ideal: 30, max: 30 }
+            };
+
+            if (options.deviceId) {
+                videoConstraints.deviceId = { exact: options.deviceId };
+            } else {
+                videoConstraints.facingMode = { ideal: state.currentFacingMode };
+            }
+
+            try {
+                const audioConstraints = {
+                    echoCancellation: { ideal: false },
+                    noiseSuppression: { ideal: false },
+                    autoGainControl: { ideal: false }
+                };
+                const requestedAudioDeviceId = options.audioDeviceId || state.currentAudioDeviceId;
+                if (requestedAudioDeviceId) audioConstraints.deviceId = { ideal: requestedAudioDeviceId };
+
+                let stream = null;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: audioConstraints
+                    });
+                } catch (firstErr) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+                        audio: true
+                    });
+                }
+
+                state.localCamStream = stream;
+                state.rawVideoTrack = stream.getVideoTracks()[0];
+                state.rawAudioTrack = stream.getAudioTracks()[0] || null;
+                if (state.rawAudioTrack) {
+                    const audioSettings = state.rawAudioTrack.getSettings ? state.rawAudioTrack.getSettings() : {};
+                    if (audioSettings.deviceId) state.currentAudioDeviceId = audioSettings.deviceId;
+                }
+
+                if (state.rawVideoTrack && 'contentHint' in state.rawVideoTrack) {
+                    state.rawVideoTrack.contentHint = 'detail';
+                }
+
+                const settings = state.rawVideoTrack.getSettings();
+                if (settings.deviceId) state.currentDeviceId = settings.deviceId;
+
+                try {
+                    const caps = state.rawVideoTrack.getCapabilities ? state.rawVideoTrack.getCapabilities() : {};
+                    const adv = {};
+                    if (caps.focusMode && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+                    if (caps.exposureMode && caps.exposureMode.includes('continuous')) adv.exposureMode = 'continuous';
+                    if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes('continuous')) adv.whiteBalanceMode = 'continuous';
+                    if (Object.keys(adv).length > 0) {
+                        await state.rawVideoTrack.applyConstraints({ advanced: [adv] });
+                    }
+                    if (state.colorBoostLevel > 0) {
+                        await applyHardwareSensorSaturation(state.colorBoostLevel);
+                    }
+                    if (caps.zoom) {
+                        const zSlider = document.getElementById('cam-zoom-slider');
+                        if (zSlider) {
+                            zSlider.min = caps.zoom.min || 1;
+                            zSlider.max = Math.min(caps.zoom.max || 8, 10);
+                            zSlider.step = caps.zoom.step || 0.1;
+                        }
+                    }
+                } catch (e) {}
+
+                const vid = document.getElementById('cam-local-video');
+                if (vid) {
+                    vid.muted = true;
+                    vid.defaultMuted = true;
+                    vid.playsInline = true;
+                    vid.srcObject = stream;
+                    await vid.play().catch(() => {});
+                }
+
+                document.getElementById('cam-permission-overlay').classList.add('hidden');
+                document.getElementById('cam-res-indicator').innerText = `RES: ${vid.videoWidth || 1280}x${vid.videoHeight || 720}`;
+
+                await enumeratePhysicalLenses();
+                await refreshAudioInputs().catch(() => {});
+                await syncActiveStreamTrackToWebRTC();
+                return true;
+            } catch (err) {
+                document.getElementById('cam-permission-overlay').classList.remove('hidden');
+                document.getElementById('cam-error-reason').innerText = `خطای دسترسی دوربین/میکروفون: ${err.message}`;
+                return false;
+            }
+        }
+
+        async function changePhysicalLens(deviceId) {
+            if (!deviceId) return;
+            state.currentDeviceId = deviceId;
+            await startHardwareCamera({ deviceId });
+            scheduleCameraZoom(state.currentZoom);
+        }
+
+        async function triggerRefocus() {
+            if (!state.rawVideoTrack || !state.rawVideoTrack.getCapabilities) return;
+            try {
+                const caps = state.rawVideoTrack.getCapabilities();
+                if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                    await state.rawVideoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                }
+            } catch (e) {}
+        }
+
+        function scheduleCameraZoom(val) {
+            const z = parseFloat(val) || 1.0;
+            state.currentZoom = z;
+            const zVal = document.getElementById('cam-zoom-val');
+            if (zVal) zVal.innerText = z.toFixed(1) + 'x';
+            const zSlider = document.getElementById('cam-zoom-slider');
+            if (zSlider) zSlider.value = z;
+
+            if (state.zoomPending) return;
+            state.zoomPending = true;
+            requestAnimationFrame(async () => {
+                await applyLocalCameraZoom(state.currentZoom);
+                setTimeout(() => { state.zoomPending = false; }, 60);
+            });
+        }
+
+        async function applyLocalCameraZoom(z) {
+            const backLenses = (state.availableLenses || []).filter(l => l.role !== 'front');
+            const teleLens = backLenses.find(l => l.role === 'tele');
+            const wideLens = backLenses.find(l => l.role === 'wide') || backLenses[0];
+            if (teleLens && wideLens && teleLens.deviceId !== wideLens.deviceId && !state.lensAutoSwitching) {
+                if (z >= 2.0 && state.currentDeviceId === wideLens.deviceId) {
+                    state.lensAutoSwitching = true;
+                    state.currentDeviceId = teleLens.deviceId;
+                    await startHardwareCamera({ deviceId: teleLens.deviceId });
+                    state.lensAutoSwitching = false;
+                } else if (z < 1.8 && state.currentDeviceId === teleLens.deviceId) {
+                    state.lensAutoSwitching = true;
+                    state.currentDeviceId = wideLens.deviceId;
+                    await startHardwareCamera({ deviceId: wideLens.deviceId });
+                    state.lensAutoSwitching = false;
+                }
+            }
+
+            const activeTrack = state.rawVideoTrack;
+            let usedHardwareZoom = false;
+            if (activeTrack && activeTrack.getCapabilities) {
+                try {
+                    const caps = activeTrack.getCapabilities();
+                    if (caps.zoom) {
+                        const clampedZoom = Math.max(caps.zoom.min, Math.min(caps.zoom.max, z));
+                        await activeTrack.applyConstraints({
+                            advanced: [{ zoom: clampedZoom }]
+                        });
+                        usedHardwareZoom = true;
+                    }
+                } catch (e) {}
+            }
+
+            const ind = document.getElementById('cam-zoom-indicator');
+            if (ind) {
+                ind.innerText = usedHardwareZoom
+                    ? `ZOOM: ${z.toFixed(1)}x (HW)`
+                    : `ZOOM: ${z.toFixed(1)}x`;
+            }
+        }
+
+        async function syncActiveStreamTrackToWebRTC() {
+            if (state.activeVideoSender && state.rawVideoTrack) {
+                try { await state.activeVideoSender.replaceTrack(state.rawVideoTrack); } catch (e) {}
+            }
+            if (state.activeAudioSender && state.rawAudioTrack) {
+                try { await state.activeAudioSender.replaceTrack(state.rawAudioTrack); } catch (e) {}
+            }
+        }
+
+        // ============================================================================
+        // 8. MQTT SIGNALING & AUTO-HEAL WATCHDOG
+        // ============================================================================
+        function connectMqttSignaling(pin, onMessageCallback) {
+            if (state.mqttClient) {
+                try { state.mqttClient.end(true); } catch (e) {}
+            }
+
+            const dot = document.getElementById('mqtt-dot');
+            const label = document.getElementById('mqtt-label');
+            const clientId = 'prism_v63_' + Math.random().toString(16).substring(2, 10);
+            const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+                clientId,
+                keepalive: 15,
+                reconnectPeriod: 1500,
+                connectTimeout: 10000
+            });
+
+            state.mqttClient = client;
+            const baseTopic = `prismdeck_v63_ir/${pin}`;
+
+            client.on('connect', () => {
+                state.mqttConnected = true;
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                if (label) label.innerText = 'MQTT: OK';
+                client.subscribe(`${baseTopic}/#`, () => {
+                    if (state.role === 'camera') {
+                        updateConnectionBadge('ready', `آماده اتصال (${pin})`);
+                        publishMqttSignal('cam-online', { pin, lenses: state.availableLenses, current: state.currentDeviceId });
+                    } else if (state.role === 'director') {
+                        publishMqttSignal('dir-join', { role: 'director' });
+                    }
+                });
+            });
+
+            client.on('reconnect', () => {
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping';
+                if (label) label.innerText = 'MQTT...';
+            });
+
+            client.on('message', (topic, payload) => {
+                try {
+                    const data = JSON.parse(payload.toString());
+                    if (data.senderId === clientId) return;
+                    onMessageCallback(topic, data);
+                } catch (e) {}
+            });
+
+            startConnectionWatchdog();
+        }
+
+        function publishMqttSignal(subTopic, payloadObj) {
+            if (!state.mqttClient || !state.mqttConnected || !state.pinCode) return;
+            const topic = `prismdeck_v63_ir/${state.pinCode}/${subTopic}`;
+            const msg = JSON.stringify({
+                ...payloadObj,
+                senderId: state.mqttClient.options.clientId,
+                ts: Date.now()
+            });
+            state.mqttClient.publish(topic, msg, { qos: 0 });
+        }
+
+        function startConnectionWatchdog() {
+            if (state.heartbeatTimer) clearInterval(state.heartbeatTimer);
+            state.heartbeatTimer = setInterval(() => {
+                if (state.role === 'launcher' || !state.pinCode) return;
+                publishMqttSignal('ping', { role: state.role });
+
+                if (state.rtcPeerConn) {
+                    const now = Date.now();
+                    const st = state.rtcPeerConn.connectionState;
+                    const iceSt = state.rtcPeerConn.iceConnectionState;
+                    const failed = st === 'failed' || iceSt === 'failed';
+                    const disconnected = st === 'disconnected' || iceSt === 'disconnected';
+                    if (st === 'connected' && iceSt === 'connected') {
+                        state.webrtcDisconnectedSince = 0;
+                    } else if (disconnected || failed) {
+                        if (!state.webrtcDisconnectedSince) state.webrtcDisconnectedSince = now;
+                        const stableOutage = now - state.webrtcDisconnectedSince >= 8000;
+                        const cooldownPassed = now - state.lastRecoveryAt >= 12000;
+                        if ((failed || stableOutage) && cooldownPassed) {
+                            state.lastRecoveryAt = now;
+                            verifyAndHealConnections();
+                        }
+                    }
+                }
+            }, 4000);
+        }
+
+        function verifyAndHealConnections() {
+            if (state.role === 'director' && state.pinCode) {
+                publishMqttSignal('dir-join', { role: 'director', reconnect: true });
+            } else if (state.role === 'camera' && state.pinCode) {
+                publishMqttSignal('cam-online', { pin: state.pinCode, lenses: state.availableLenses, current: state.currentDeviceId });
+            }
+        }
+
+        // ============================================================================
+        // 9. NAVIGATION & ROLES
+        // ============================================================================
+        function switchRole(targetRole) {
+            cleanupConnections();
+            state.role = targetRole;
+            document.getElementById('view-launcher').classList.add('hidden');
+            document.getElementById('view-camera-node').classList.add('hidden');
+            document.getElementById('view-director').classList.add('hidden');
+            document.getElementById('btn-back-home').classList.toggle('hidden', targetRole === 'launcher');
+            document.getElementById('room-badge').classList.toggle('hidden', targetRole === 'launcher');
+
+            if (targetRole === 'launcher') {
+                document.getElementById('view-launcher').classList.remove('hidden');
+            } else if (targetRole === 'camera') {
+                document.getElementById('view-camera-node').classList.remove('hidden');
+                setCam1Rotation(270);
+                requestScreenWakeLock();
+            } else if (targetRole === 'director') {
+                document.getElementById('view-director').classList.remove('hidden');
+                setCam1Rotation(270);
+                requestScreenWakeLock();
+            }
+        }
+
+        function cleanupConnections() {
+            if (state.heartbeatTimer) { clearInterval(state.heartbeatTimer); state.heartbeatTimer = null; }
+            if (state.rtcPeerConn) { try { state.rtcPeerConn.close(); } catch (e) {} state.rtcPeerConn = null; }
+            if (state.mqttClient) { try { state.mqttClient.end(true); } catch (e) {} state.mqttClient = null; }
+            if (state.localCamStream) { state.localCamStream.getTracks().forEach(t => t.stop()); state.localCamStream = null; }
+            disconnectMixerChannel('cam1');
+            state.remoteCam1Stream = null;
+            clearMediaFrameBuffer();
+        }
+
+        function updateConnectionBadge(status, text) {
+            const dot = document.getElementById('conn-dot');
+            const label = document.getElementById('conn-text');
+            if (label) label.innerText = text;
+            if (dot) {
+                dot.className = status === 'connected' ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping' :
+                                status === 'ready' ? 'w-1.5 h-1.5 rounded-full bg-blue-400' : 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+            }
+        }
+
+        // ============================================================================
+        // 10. ROLE 1: WIRELESS CAMERA NODE (DEFAULT PIN 0000)
+        // ============================================================================
+        async function initCameraNodeRole() {
+            switchRole('camera');
+            const pin = '0000';
+            state.pinCode = pin;
+            const pinInput = document.getElementById('cam-pin-input');
+            if (pinInput) pinInput.value = pin;
+            document.getElementById('header-room-id').innerText = pin;
+            document.getElementById('qr-pin-display').innerText = pin;
+            document.getElementById('dimmer-pin-label').innerText = `PIN: ${pin}`;
+            generateQrCode(pin);
+
+            await startHardwareCamera();
+            connectMqttSignaling(pin, handleCameraMqttMessage);
+        }
+
+        function applyCustomCameraPin() {
+            const pinInput = document.getElementById('cam-pin-input');
+            const newPin = (pinInput?.value || '').trim() || '0000';
+            if (pinInput) pinInput.value = newPin;
+            state.pinCode = newPin;
+            document.getElementById('header-room-id').innerText = newPin;
+            document.getElementById('qr-pin-display').innerText = newPin;
+            document.getElementById('dimmer-pin-label').innerText = `PIN: ${newPin}`;
+            generateQrCode(newPin);
+            if (state.rtcPeerConn) {
+                try { state.rtcPeerConn.close(); } catch (e) {}
+                state.rtcPeerConn = null;
+            }
+            connectMqttSignaling(newPin, handleCameraMqttMessage);
+        }
+
+        async function retryCameraPermission() {
+            await startHardwareCamera();
+        }
+
+        async function handleCameraMqttMessage(topic, data) {
+            if (topic.endsWith('/dir-join')) {
+                publishMqttSignal('lenses', { lenses: state.availableLenses, current: state.currentDeviceId });
+                const existing = state.rtcPeerConn;
+                const healthy = existing && ['connected', 'connecting'].includes(existing.connectionState);
+                const mustRestart = Boolean(data.reconnect);
+                if (!mustRestart && healthy) return;
+                if (mustRestart) state.lastOfferAt = 0;
+                await startCameraWebRTCOffer(mustRestart);
+            } else if (topic.endsWith('/webrtc-answer')) {
+                if (state.rtcPeerConn && data.sdp) {
+                    try {
+                        await state.rtcPeerConn.setRemoteDescription(new RTCSessionDescription(data.sdp));
+                        state.remoteDescReady = true;
+                        await flushPendingIceCandidates();
+                        await enforceLowLatencyWebRTC(state.rtcPeerConn);
+                        updateConnectionBadge('connected', 'متصل به کارگردان');
+                    } catch (e) {}
+                }
+            } else if (topic.endsWith('/ice-dir')) {
+                if (data.candidate) {
+                    await queueOrAddIceCandidate(data.candidate);
+                }
+            } else if (topic.endsWith('/cmd')) {
+                handleIncomingControlCommand(data);
+            }
+        }
+
+        async function queueOrAddIceCandidate(candidateInit) {
+            if (!candidateInit) return;
+            const pc = state.rtcPeerConn;
+            if (!pc || !state.remoteDescReady || !pc.remoteDescription) {
+                state.pendingIceCandidates.push(candidateInit);
+                return;
+            }
+            try {
+                await pc.addIceCandidate(new RTCIceCandidate(candidateInit));
+            } catch (e) {}
+        }
+
+        async function flushPendingIceCandidates() {
+            const pc = state.rtcPeerConn;
+            if (!pc || !pc.remoteDescription) return;
+            while (state.pendingIceCandidates.length > 0) {
+                const cand = state.pendingIceCandidates.shift();
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(cand));
+                } catch (e) {}
+            }
+        }
+
+        async function startCameraWebRTCOffer(forceReconnect = false) {
+            const now = Date.now();
+            const existing = state.rtcPeerConn;
+            if (existing && ['connected', 'connecting'].includes(existing.connectionState) && !forceReconnect) return;
+            if (!forceReconnect && now - state.lastOfferAt < 4000) return;
+            state.lastOfferAt = now;
+            if (existing) { try { existing.close(); } catch (e) {} }
+            state.pendingIceCandidates = [];
+            state.remoteDescReady = false;
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            state.rtcPeerConn = pc;
+
+            if (!state.localCamStream || !state.localCamStream.getVideoTracks().some(t => t.readyState === 'live')) {
+                await startHardwareCamera();
+            }
+
+            state.activeVideoSender = null;
+            state.activeAudioSender = null;
+
+            const videoTrack = state.localCamStream?.getVideoTracks().find(t => t.readyState === 'live');
+            if (videoTrack && state.localCamStream) {
+                state.activeVideoSender = pc.addTrack(videoTrack, state.localCamStream);
+            }
+
+            const cameraAudioTrack = state.localCamStream?.getAudioTracks?.().find(t => t.readyState === 'live');
+            if (cameraAudioTrack) {
+                state.activeAudioSender = pc.addTrack(cameraAudioTrack, state.localCamStream);
+            }
+
+            pc.onicecandidate = (e) => {
+                if (e.candidate) publishMqttSignal('ice-cam', { candidate: e.candidate });
+            };
+
+            pc.onconnectionstatechange = () => {
+                if (pc.connectionState === 'connected') {
+                    enforceLowLatencyWebRTC(pc);
+                    updateConnectionBadge('connected', 'روی آنتن • متصل');
+                } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+                    updateConnectionBadge('ready', 'در حال بازیابی…');
+                }
+            };
+
+            const offer = await pc.createOffer({
+                offerToReceiveAudio: false,
+                offerToReceiveVideo: false
+            });
+            offer.sdp = boostSdpForHotspot720p(offer.sdp);
+            await pc.setLocalDescription(offer);
+            publishMqttSignal('webrtc-offer', { sdp: pc.localDescription });
+        }
+
+        function handleIncomingControlCommand(data) {
+            if (data.type === 'tally') {
+                updateCameraTallyUI(data.state);
+            } else if (data.type === 'zoom') {
+                scheduleCameraZoom(data.value);
+            } else if (data.type === 'opticalStep') {
+                switchOpticalStep(data.value);
+            } else if (data.type === 'colorBoost') {
+                applyColorBoostUI(data.level || 0);
+                applyHardwareSensorSaturation(data.level || 0);
+            } else if (data.type === 'setLens') {
+                changePhysicalLens(data.deviceId);
+            } else if (data.type === 'flip') {
+                flipLocalCamera();
+            } else if (data.type === 'refocus') {
+                triggerRefocus();
+            } else if (data.type === 'torch') {
+                toggleTorch();
+            } else if (data.type === 'intercom') {
+                showCameraIntercomToast(data.text);
+            }
+        }
+
+        function updateCameraTallyUI(tallyState) {
+            const border = document.getElementById('cam-tally-border');
+            const pill = document.getElementById('cam-tally-pill');
+            const dot = document.getElementById('cam-tally-dot');
+            const label = document.getElementById('cam-tally-label');
+
+            border.className = 'absolute inset-0 pointer-events-none z-30 transition-all duration-200';
+            if (tallyState === 'pgm') {
+                border.classList.add('tally-screen-pgm');
+                pill.className = 'px-2 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px] flex items-center gap-1 shadow-lg shadow-red-600/50';
+                dot.className = 'w-2 h-2 rounded-full bg-white animate-ping';
+                label.innerText = 'ON AIR • روی آنتن';
+            } else {
+                pill.className = 'px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[10px] flex items-center gap-1';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                label.innerText = 'STANDBY';
+            }
+        }
+
+        async function flipLocalCamera() {
+            state.currentDeviceId = '';
+            state.currentFacingMode = state.currentFacingMode === 'environment' ? 'user' : 'environment';
+            await startHardwareCamera();
+        }
+
+        async function toggleTorch() {
+            if (!state.rawVideoTrack) return;
+            try {
+                state.torchOn = !state.torchOn;
+                await state.rawVideoTrack.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+            } catch (e) {}
+        }
+
+        function showCameraIntercomToast(msg) {
+            const toast = document.getElementById('cam-intercom-toast');
+            const txt = document.getElementById('cam-intercom-text');
+            if (txt) txt.innerText = msg;
+            if (toast) {
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 6000);
+            }
+        }
+
+        // ============================================================================
+        // 11. ROLE 2: DIRECTOR SWITCHER STUDIO (DEFAULT PIN 0000)
+        // ============================================================================
+        async function initDirectorRole() {
+            switchRole('director');
+            const inp = document.getElementById('dir-connect-input');
+            if (inp && !inp.value.trim()) inp.value = '0000';
+            state.pinCode = (inp?.value || '0000').trim() || '0000';
+            document.getElementById('header-room-id').innerText = state.pinCode;
+
+            await unlockHotspotLocalIpCandidates();
+            initWebAudioMixer();
+            startCanvasCompositorLoop();
+            installReactionOverlayDrag();
+            directCutToProgram('cam1');
+        }
+
+        async function connectToWirelessCamera() {
+            const inp = document.getElementById('dir-connect-input');
+            const pin = (inp?.value || '').trim() || '0000';
+            if (inp) inp.value = pin;
+            state.pinCode = pin;
+            document.getElementById('header-room-id').innerText = pin;
+            updateConnectionBadge('ready', `جستجوی دوربین ${pin}...`);
+            requestScreenWakeLock();
+            await unlockHotspotLocalIpCandidates();
+
+            connectMqttSignaling(pin, handleDirectorMqttMessage);
+            setTimeout(() => publishMqttSignal('dir-join', { role: 'director' }), 300);
+        }
+
+        async function handleDirectorMqttMessage(topic, data) {
+            if (topic.endsWith('/cam-online')) {
+                if (data.lenses) populateRemoteLensesDropdown(data.lenses, data.current);
+                publishMqttSignal('dir-join', { role: 'director' });
+            } else if (topic.endsWith('/lenses')) {
+                populateRemoteLensesDropdown(data.lenses, data.current);
+            } else if (topic.endsWith('/cam-rotate')) {
+                setCam1Rotation(data.rotation ?? 270);
+            } else if (topic.endsWith('/cam-color')) {
+                applyColorBoostUI(data.level || 0);
+            } else if (topic.endsWith('/webrtc-offer')) {
+                await handleIncomingCameraOffer(data.sdp);
+            } else if (topic.endsWith('/ice-cam')) {
+                if (data.candidate) {
+                    await queueOrAddIceCandidate(data.candidate);
+                }
+            }
+        }
+
+        function populateRemoteLensesDropdown(lenses, currentId) {
+            const sel = document.getElementById('remote-lens-select');
+            if (!sel || !lenses || lenses.length === 0) return;
+            sel.innerHTML = lenses.map(l =>
+                `<option value="${l.deviceId}" ${l.deviceId === currentId ? 'selected' : ''}>${l.label}</option>`
+            ).join('');
+        }
+
+        async function handleIncomingCameraOffer(offerSdp) {
+            if (state.rtcPeerConn) { try { state.rtcPeerConn.close(); } catch (e) {} }
+            state.pendingIceCandidates = [];
+            state.remoteDescReady = false;
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            state.rtcPeerConn = pc;
+
+            const receiverStream = new MediaStream();
+            pc.ontrack = (event) => {
+                configureReceiverPlayout(pc);
+                const suppliedStream = event.streams && event.streams[0];
+                const tracksToAdd = suppliedStream ? suppliedStream.getTracks() : [event.track];
+                tracksToAdd.forEach(track => {
+                    if (!receiverStream.getTracks().some(t => t.id === track.id)) {
+                        try { receiverStream.addTrack(track); } catch (e) {}
+                    }
+                });
+                if (event.track && !receiverStream.getTracks().some(t => t.id === event.track.id)) {
+                    try { receiverStream.addTrack(event.track); } catch (e) {}
+                }
+                attachRemoteCamera1Stream(receiverStream);
+                if (event.track) {
+                    event.track.onunmute = () => {
+                        try { v1PlayRemoteCamera(); } catch (e) {}
+                    };
+                }
+            };
+
+            pc.onicecandidate = (e) => {
+                if (e.candidate) publishMqttSignal('ice-dir', { candidate: e.candidate });
+            };
+
+            pc.onconnectionstatechange = async () => {
+                if (pc.connectionState === 'connected') {
+                    configureReceiverPlayout(pc);
+                    updateConnectionBadge('connected', 'دوربین ۱ متصل است');
+                    try {
+                        const stats = await pc.getStats();
+                        stats.forEach(s => {
+                            if (s.type === 'candidate-pair' && s.state === 'succeeded' && s.nominated) {
+                                const rttMs = typeof s.currentRoundTripTime === 'number' ? Math.round(s.currentRoundTripTime * 1000) : 5;
+                                const badge = document.getElementById('p2p-route-badge');
+                                if (badge) badge.textContent = `⚡ اتصال مستقیم هات‌اسپات فعال (پینگ: ${rttMs}ms)`;
+                            }
+                        });
+                    } catch (e) {}
+                } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+                    updateConnectionBadge('ready', 'در حال بازیابی ارتباط…');
+                }
+            };
+
+            await pc.setRemoteDescription(new RTCSessionDescription(offerSdp));
+            state.remoteDescReady = true;
+            await flushPendingIceCandidates();
+            const answer = await pc.createAnswer();
+            answer.sdp = boostSdpForHotspot720p(answer.sdp);
+            await pc.setLocalDescription(answer);
+            publishMqttSignal('webrtc-answer', { sdp: pc.localDescription });
+        }
+
+        function v1PlayRemoteCamera() {
+            const v1 = document.getElementById('hidden-cam1-video');
+            if (!v1) return;
+            if (v1.paused) {
+                v1.play().catch(() => {});
+            }
+        }
+
+        function attachRemoteCamera1Stream(stream) {
+            const v1 = document.getElementById('hidden-cam1-video');
+            if (!v1 || !stream) return;
+            state.remoteCam1Stream = stream;
+            v1.muted = true;
+            v1.defaultMuted = true;
+            v1.autoplay = true;
+            v1.playsInline = true;
+            if (v1.srcObject !== stream) v1.srcObject = stream;
+
+            const report = () => {
+                const visibleDiag = document.getElementById('video-diagnostic-visible');
+                const tracks = stream.getTracks().map(t => `${t.kind}:${t.readyState}`).join(', ');
+                if (visibleDiag) {
+                    visibleDiag.textContent = (v1.videoWidth > 0 && v1.videoHeight > 0)
+                        ? `✅ تصویر و صدای دوربین ۱ فعال: ${v1.videoWidth}×${v1.videoHeight} • چرخش: ${state.cam1Rotation}° • (${tracks})`
+                        : `دریافت ترک دوربین ۱ (${tracks})...`;
+                }
+            };
+            v1.onloadedmetadata = () => { v1PlayRemoteCamera(); report(); };
+            v1.onloadeddata = report;
+            v1.onplaying = report;
+            v1PlayRemoteCamera();
+
+            stream.getAudioTracks().forEach(track => { track.enabled = true; });
+            connectStreamToAudioMixer('cam1', stream);
+            report();
+            syncRemoteTallyState();
+        }
+
+        async function forceRefreshVideoStreams() {
+            const diag = document.getElementById('video-diagnostic-visible');
+            if (diag) diag.textContent = 'در حال بازخوانی استریم دوربین ۱…';
+            const v1 = document.getElementById('hidden-cam1-video');
+            if (v1 && v1.srcObject) {
+                v1.muted = true;
+                await v1.play().catch(() => {});
+            }
+            if (state.pinCode) {
+                publishMqttSignal('dir-join', { role: 'director', reconnect: true });
+            }
+        }
+
+        // ============================================================================
+        // 12. DIRECT PROGRAM SWITCHER & REMOTE COMMANDS
+        // ============================================================================
+        function directCutToProgram(src) {
+            state.pgmSource = src;
+            const lbl = document.getElementById('pgm-source-label');
+            if (lbl) lbl.innerText = src.toUpperCase();
+            document.querySelectorAll('.pgm-btn').forEach(btn => {
+                const active = btn.getAttribute('data-pgm') === src;
+                const isSlate = btn.getAttribute('data-pgm') === 'slate';
+                const spanClass = isSlate ? ' col-span-2' : '';
+                btn.className = (active
+                    ? 'pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border-2 border-red-500 bg-red-500/20 text-white transition flex flex-col items-center gap-1'
+                    : 'pgm-btn py-2.5 px-2 rounded-xl font-bold text-xs border border-slate-700 bg-slate-800/80 text-slate-300 transition flex flex-col items-center gap-1') + spanClass;
+            });
+            syncRemoteTallyState();
+            syncPgmPlayPauseButtonUI();
+        }
+
+        function togglePgmPlayPause() {
+            const v = document.getElementById('hidden-media-video');
+            const status = document.getElementById('pgm-playback-status');
+
+            if (!state.mediaPlaylist.length) {
+                if (status) {
+                    status.textContent = '⚠️ ابتدا یک ویدیو در بخش «پخش فیلم و عکس» اضافه کنید';
+                    status.className = 'text-[11px] font-mono text-amber-400';
+                }
+                return;
+            }
+
+            if (state.mediaPlaylistIndex < 0) {
+                loadPlaylistItem(0, true);
+                syncPgmPlayPauseButtonUI();
+                return;
+            }
+
+            if (state.mediaType === 'image') {
+                if (state.mediaPlaylistRunning) {
+                    stopPlaylist();
+                } else {
+                    playPlaylist();
+                }
+                syncPgmPlayPauseButtonUI();
+                return;
+            }
+
+            if (v) {
+                if (v.paused) {
+                    state.mediaPlaylistRunning = true;
+                    v.playbackRate = state.mediaPlaybackRate || 1.0;
+                    v.play().then(() => syncPgmPlayPauseButtonUI()).catch(() => syncPgmPlayPauseButtonUI());
+                } else {
+                    v.pause();
+                    state.mediaPlaylistRunning = false;
+                    syncPgmPlayPauseButtonUI();
+                }
+            }
+        }
+
+        function setMediaPlaybackRate(val) {
+            const rate = Math.max(0.5, Math.min(1.5, Number(val) || 1.0));
+            state.mediaPlaybackRate = rate;
+            const v = document.getElementById('hidden-media-video');
+            if (v) v.playbackRate = rate;
+        }
+
+        function setCam1AudioSyncDelay(ms) {
+            const val = Math.max(0, Math.min(400, Number(ms) || 0));
+            state.cam1SyncDelayMs = val;
+            const lbl = document.getElementById('cam1-sync-lbl');
+            if (lbl) lbl.textContent = `${val}ms`;
+            if (state.cam1DelayNode && state.audioCtx) {
+                state.cam1DelayNode.delayTime.setTargetAtTime(val / 1000, state.audioCtx.currentTime, 0.02);
+            }
+        }
+
+        function setMediaReactionDelay(ms) {
+            const val = Math.max(0, Math.min(800, Number(ms) || 0));
+            state.mediaSyncDelayMs = val;
+            const lbl = document.getElementById('media-sync-lbl');
+            if (lbl) lbl.textContent = `${val}ms`;
+            if (state.mediaDelayNode && state.audioCtx) {
+                state.mediaDelayNode.delayTime.setTargetAtTime(val / 1000, state.audioCtx.currentTime, 0.02);
+            }
+        }
+
+        function sendRemoteCommand(cmdObj, throttle = false) {
+            if (throttle) {
+                const now = Date.now();
+                if (now - state.lastMqttCmdTs < 80) return;
+                state.lastMqttCmdTs = now;
+            }
+            publishMqttSignal('cmd', cmdObj);
+        }
+
+        function sendRemoteZoom(val) {
+            const lbl = document.getElementById('remote-zoom-label');
+            if (lbl) lbl.innerText = Number(val).toFixed(1) + 'x';
+            sendRemoteCommand({ type: 'zoom', value: Number(val) }, true);
+        }
+
+        function sendIntercomMessage() {
+            const input = document.getElementById('intercom-input');
+            const text = input.value.trim();
+            if (!text) return;
+            sendRemoteCommand({ type: 'intercom', text });
+            input.value = '';
+        }
+
+        function syncRemoteTallyState() {
+            const pgmUsesCam1 = ['cam1', 'pip', 'pip_lg', 'split', 'split23', 'media'].includes(state.pgmSource);
+            sendRemoteCommand({ type: 'tally', state: pgmUsesCam1 ? 'pgm' : 'idle' });
+        }
+
+        // ============================================================================
+        // 13. GPU CANVAS COMPOSITOR + MEDIA SYNC DELAY RING-BUFFER
+        // ============================================================================
+        let compositorRunning = false;
+
+        function clearMediaFrameBuffer() {
+            if (state.mediaFrameBuffer && state.mediaFrameBuffer.length) {
+                state.mediaFrameBuffer.forEach(item => {
+                    try { item.bmp?.close?.(); } catch (e) {}
+                });
+            }
+            state.mediaFrameBuffer = [];
+            state.mediaFrameCapturePending = false;
+            state.lastCapturedMediaTime = -1;
+        }
+
+        function captureMediaFrameForDelay(nowTs) {
+            if (state.mediaType !== 'video' || state.mediaSyncDelayMs <= 0) {
+                if (state.mediaFrameBuffer.length) clearMediaFrameBuffer();
+                return;
+            }
+            const video = document.getElementById('hidden-media-video');
+            if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+            if (video.paused && state.mediaFrameBuffer.length > 0) return;
+            if (state.mediaFrameCapturePending) return;
+            if (Math.abs(video.currentTime - state.lastCapturedMediaTime) < 0.015 && state.mediaFrameBuffer.length > 0) return;
+
+            state.mediaFrameCapturePending = true;
+            state.lastCapturedMediaTime = video.currentTime;
+            createImageBitmap(video).then(bmp => {
+                state.mediaFrameBuffer.push({ ts: nowTs, bmp });
+                const maxAge = Math.max(1200, state.mediaSyncDelayMs + 500);
+                while (state.mediaFrameBuffer.length > 45 || (state.mediaFrameBuffer.length > 2 && nowTs - state.mediaFrameBuffer[0].ts > maxAge)) {
+                    const dropped = state.mediaFrameBuffer.shift();
+                    try { dropped.bmp?.close?.(); } catch (e) {}
+                }
+            }).catch(() => {}).finally(() => {
+                state.mediaFrameCapturePending = false;
+            });
+        }
+
+        function getDelayedMediaSource(nowTs) {
+            const video = document.getElementById('hidden-media-video');
+            if (state.mediaSyncDelayMs <= 0 || !state.mediaFrameBuffer.length) return video;
+            const targetTs = nowTs - state.mediaSyncDelayMs;
+            let chosen = state.mediaFrameBuffer[0];
+            for (let i = 0; i < state.mediaFrameBuffer.length; i++) {
+                if (state.mediaFrameBuffer[i].ts <= targetTs) {
+                    chosen = state.mediaFrameBuffer[i];
+                } else {
+                    break;
+                }
+            }
+            return chosen?.bmp || video;
+        }
+
+        function installReactionOverlayDrag() {
+            const canvas = document.getElementById('canvas-pgm');
+            if (!canvas || canvas.dataset.dragInstalled) return;
+            canvas.dataset.dragInstalled = '1';
+            let dragging = false, last = null;
+            canvas.addEventListener('pointerdown', e => {
+                if (!['media', 'pip', 'pip_lg'].includes(state.pgmSource)) return;
+                const r = canvas.getBoundingClientRect();
+                const x = (e.clientX - r.left) / r.width;
+                const y = (e.clientY - r.top) / r.height;
+                const size = state.pgmSource === 'pip_lg' ? 0.25 : (state.reactionOverlay.size || 0.20);
+                if (x >= state.reactionOverlay.x && x <= state.reactionOverlay.x + size && y >= state.reactionOverlay.y && y <= state.reactionOverlay.y + size) {
+                    dragging = true;
+                    last = { x: e.clientX, y: e.clientY };
+                    canvas.setPointerCapture?.(e.pointerId);
+                }
+            });
+            canvas.addEventListener('pointermove', e => {
+                if (!dragging || !last) return;
+                const r = canvas.getBoundingClientRect();
+                const size = state.pgmSource === 'pip_lg' ? 0.25 : (state.reactionOverlay.size || 0.20);
+                state.reactionOverlay.x = Math.max(0, Math.min(1 - size, state.reactionOverlay.x + (e.clientX - last.x) / r.width));
+                state.reactionOverlay.y = Math.max(0, Math.min(1 - size, state.reactionOverlay.y + (e.clientY - last.y) / r.height));
+                last = { x: e.clientX, y: e.clientY };
+            });
+            const end = () => { dragging = false; last = null; };
+            canvas.addEventListener('pointerup', end);
+            canvas.addEventListener('pointercancel', end);
+        }
+
+        function startCanvasCompositorLoop() {
+            if (compositorRunning) return;
+            compositorRunning = true;
+
+            const cPgm = document.getElementById('canvas-pgm');
+            const ctxPgm = cPgm.getContext('2d', { alpha: false });
+
+            let frameCount = 0;
+            let lastFpsTime = performance.now();
+            let lastRenderTime = 0;
+            const fpsEl = document.getElementById('fps-counter');
+
+            function renderLoop(timestamp) {
+                if (state.role !== 'director') {
+                    compositorRunning = false;
+                    return;
+                }
+
+                // Consistent 30fps cadence (33.33ms) during recording so captureStream(30) timestamps stay locked to audio
+                const targetInterval = state.isRecording ? 32.5 : 24;
+                if (timestamp - lastRenderTime < targetInterval) {
+                    requestAnimationFrame(renderLoop);
+                    return;
+                }
+                lastRenderTime = timestamp;
+
+                frameCount++;
+                if (timestamp - lastFpsTime >= 1000) {
+                    if (fpsEl) fpsEl.innerText = `${frameCount} FPS`;
+                    frameCount = 0;
+                    lastFpsTime = timestamp;
+                }
+
+                captureMediaFrameForDelay(timestamp);
+                drawSourceScene(ctxPgm, state.pgmSource, cPgm.width, cPgm.height, timestamp);
+
+                requestAnimationFrame(renderLoop);
+            }
+            requestAnimationFrame(renderLoop);
+        }
+
+        function drawSourceScene(ctx, sourceType, w, h, nowTs = performance.now()) {
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(0, 0, w, h);
+
+            const v1 = document.getElementById('hidden-cam1-video');
+
+            if (sourceType === 'cam1') {
+                drawVideoSmart(ctx, v1, 0, 0, w, h, 'CAM 1 (در انتظار تصویر دوربین ۱)', state.cam1Rotation, 'cover', state.cam1Mirror);
+            } else if (sourceType === 'media') {
+                const mediaEl = state.mediaType === 'video' ? document.getElementById('hidden-media-video') : document.getElementById('hidden-media-img');
+                const mw = state.mediaType === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
+                const mh = state.mediaType === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
+                const isPortraitMedia = mw > 0 && mh > mw * 1.08;
+                if (mw > 0 && mh > 0 && isPortraitMedia) {
+                    const split = w * 0.5;
+                    drawVideoSmart(ctx, v1, 0, 0, split, h, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: state.splitCropStartRatio, fullWidth: w });
+                    drawMediaLayer(ctx, split, 0, w - split, h, nowTs);
+                } else {
+                    drawMediaLayer(ctx, 0, 0, w, h, nowTs);
+                    const size = Math.min(w * (state.reactionOverlay.size || 0.20), h * 0.92);
+                    const px = Math.max(0, Math.min(w - size, w * state.reactionOverlay.x));
+                    const py = Math.max(0, Math.min(h - size, h * state.reactionOverlay.y));
+                    ctx.save();
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(px - 3, py - 3, size + 6, size + 6);
+                    drawVideoSmart(ctx, v1, px, py, size, size, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: 0, fullWidth: size * (16 / 9) });
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = Math.max(1, w * 0.002);
+                    ctx.strokeRect(px, py, size, size);
+                    ctx.restore();
+                }
+            } else if (sourceType === 'pip') {
+                drawMediaLayer(ctx, 0, 0, w, h, nowTs);
+                const pw = Math.min(w * 0.20, h * 0.36), ph = pw;
+                const px = Math.max(w * 0.02, Math.min(w - pw - w * 0.02, w * state.reactionOverlay.x));
+                const py = Math.max(h * 0.02, Math.min(h - ph - h * 0.02, h * state.reactionOverlay.y));
+                ctx.save();
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(px - 3, py - 3, pw + 6, ph + 6);
+                drawVideoSmart(ctx, v1, px, py, pw, ph, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: 0, fullWidth: pw * (16 / 9) });
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = Math.max(2, w * 0.003);
+                ctx.strokeRect(px, py, pw, ph);
+                ctx.restore();
+            } else if (sourceType === 'pip_lg') {
+                drawMediaLayer(ctx, 0, 0, w, h, nowTs);
+                const pw = Math.min(w * 0.25, h * 0.45), ph = pw;
+                const px = Math.max(w * 0.02, Math.min(w - pw - w * 0.02, w * state.reactionOverlay.x));
+                const py = Math.max(h * 0.02, Math.min(h - ph - h * 0.02, h * state.reactionOverlay.y));
+                ctx.save();
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(px - 3, py - 3, pw + 6, ph + 6);
+                drawVideoSmart(ctx, v1, px, py, pw, ph, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: 2 / 12, fullWidth: pw * (16 / 9) });
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = Math.max(2, w * 0.003);
+                ctx.strokeRect(px, py, pw, ph);
+                ctx.restore();
+            } else if (sourceType === 'split') {
+                const halfW = w / 2 - 4;
+                drawVideoSmart(ctx, v1, 0, 0, halfW, h, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: state.splitCropStartRatio, fullWidth: w });
+                drawMediaLayer(ctx, halfW + 8, 0, halfW, h, nowTs);
+            } else if (sourceType === 'split23') {
+                const camW = Math.round((w * 2) / 3) - 3;
+                const mediaX = camW + 6;
+                const mediaW = w - mediaX;
+                drawVideoSmart(ctx, v1, 0, 0, camW, h, 'CAM 1', state.cam1Rotation, 'cover', state.cam1Mirror, { cropStartRatio: state.splitCropStartRatio, fullWidth: w });
+                drawMediaLayer(ctx, mediaX, 0, mediaW, h, nowTs);
+            } else if (sourceType === 'slate') {
+                ctx.fillStyle = '#060913';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `900 ${Math.round(w * 0.03)}px Vazirmatn, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('پخش زنده استودیو PRISM', w / 2, h / 2);
+            }
+        }
+
+        function drawVideoSmart(ctx, videoEl, x, y, w, h, label, rotationDeg = 270, fitMode = 'cover', mirror = false, cropOpts = null) {
+            if (videoEl && videoEl.srcObject && videoEl.paused) {
+                videoEl.muted = true;
+                videoEl.play().catch(() => {});
+            }
+            const rawW = videoEl?.videoWidth || videoEl?.width || 0;
+            const rawH = videoEl?.videoHeight || videoEl?.height || 0;
+            if (videoEl && rawW > 0 && rawH > 0) {
+                const isRotated90 = (rotationDeg === 90 || rotationDeg === 270);
+
+                const effW = isRotated90 ? rawH : rawW;
+                const effH = isRotated90 ? rawW : rawH;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y, w, h);
+                ctx.clip();
+
+                const refW = (cropOpts && cropOpts.fullWidth) ? cropOpts.fullWidth : w;
+                const scale = (fitMode === 'contain')
+                    ? Math.min(refW / effW, h / effH)
+                    : Math.max(refW / effW, h / effH);
+
+                const drawW = rawW * scale;
+                const drawH = rawH * scale;
+                const effDrawW = isRotated90 ? drawH : drawW;
+
+                let offsetX = 0;
+                if (cropOpts && typeof cropOpts.cropStartRatio === 'number' && effDrawW > w) {
+                    const desiredStartX = effDrawW * cropOpts.cropStartRatio;
+                    const maxStartX = Math.max(0, effDrawW - w);
+                    const actualStartX = Math.max(0, Math.min(maxStartX, desiredStartX));
+                    const centerStartX = (effDrawW - w) / 2;
+                    offsetX = centerStartX - actualStartX;
+                }
+
+                const cx = x + w / 2 + offsetX;
+                const cy = y + h / 2;
+                ctx.translate(cx, cy);
+
+                if (rotationDeg !== 0) {
+                    ctx.rotate((rotationDeg * Math.PI) / 180);
+                }
+                if (mirror) {
+                    ctx.scale(-1, 1);
+                }
+
+                const isCam1 = videoEl.id === 'hidden-cam1-video';
+                if (isCam1 && state.colorBoostLevel > 0) {
+                    ctx.filter = state.colorBoostLevel === 1
+                        ? 'saturate(1.42) contrast(1.08) brightness(1.03)'
+                        : 'saturate(1.65) contrast(1.12) brightness(1.04)';
+                }
+                ctx.drawImage(videoEl, -drawW / 2, -drawH / 2, drawW, drawH);
+                if (isCam1 && state.colorBoostLevel > 0) {
+                    ctx.filter = 'none';
+                }
+                ctx.restore();
+            } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(x, y, w, h);
+                ctx.fillStyle = '#64748b';
+                ctx.font = `bold ${Math.round(w * 0.022)}px Vazirmatn, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x + w / 2, y + h / 2);
+            }
+        }
+
+        function drawMediaLayer(ctx, x, y, w, h, nowTs = performance.now()) {
+            if (state.mediaType === 'video') {
+                const sourceEl = getDelayedMediaSource(nowTs);
+                drawVideoSmart(ctx, sourceEl, x, y, w, h, 'MEDIA', 0, 'contain', false);
+            } else if (state.mediaType === 'image') {
+                const img = document.getElementById('hidden-media-img');
+                if (img && img.complete && img.naturalWidth > 0) {
+                    const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+                    const dw = img.naturalWidth * scale;
+                    const dh = img.naturalHeight * scale;
+                    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+                }
+            } else {
+                ctx.fillStyle = '#17153b';
+                ctx.fillRect(x, y, w, h);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = `bold ${Math.round(w * 0.022)}px Vazirmatn, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('پخش مدیا (B-ROLL)', x + w / 2, y + h / 2);
+            }
+        }
+
+        // ============================================================================
+        // 14. MEDIA PLAYER
+        // ============================================================================
+        function handleMediaUpload(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            for (const file of files) {
+                if (!(file.type.startsWith('video/') || file.type.startsWith('image/'))) continue;
+                const url = URL.createObjectURL(file);
+                state.mediaObjectUrls.push(url);
+                state.mediaPlaylist.push({ name: file.name, type: file.type.startsWith('video/') ? 'video' : 'image', url, file });
+            }
+            e.target.value = '';
+            renderMediaPlaylist();
+            if (state.mediaPlaylistIndex < 0 && state.mediaPlaylist.length) loadPlaylistItem(0, false);
+        }
+
+        function renderMediaPlaylist() {
+            const list = document.getElementById('media-playlist');
+            if (!list) return;
+            list.replaceChildren();
+            if (!state.mediaPlaylist.length) {
+                const li = document.createElement('li');
+                li.className = 'text-slate-500';
+                li.textContent = 'هنوز فایلی اضافه نشده است.';
+                list.appendChild(li);
+                return;
+            }
+            state.mediaPlaylist.forEach((item, i) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-1 bg-slate-900 rounded px-2 py-1 ' + (i === state.mediaPlaylistIndex ? 'border border-emerald-500/70' : 'border border-slate-800');
+                const pick = document.createElement('button');
+                pick.className = 'text-right text-slate-200 flex-1 truncate';
+                pick.textContent = `${i + 1}. ${item.type === 'video' ? '🎬' : '🖼️'} ${item.name}`;
+                pick.onclick = () => cueMediaItemToScreen(i);
+                const up = document.createElement('button');
+                up.textContent = '↑';
+                up.className = 'px-1 text-slate-400';
+                up.disabled = i === 0;
+                up.onclick = () => movePlaylistItem(i, -1);
+                const down = document.createElement('button');
+                down.textContent = '↓';
+                down.className = 'px-1 text-slate-400';
+                down.disabled = i === state.mediaPlaylist.length - 1;
+                down.onclick = () => movePlaylistItem(i, 1);
+                const del = document.createElement('button');
+                del.textContent = '×';
+                del.className = 'px-1 text-red-300';
+                del.onclick = () => removePlaylistItem(i);
+                li.append(pick, up, down, del);
+                list.appendChild(li);
+            });
+        }
+
+        function movePlaylistItem(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.mediaPlaylist.length) return;
+            [state.mediaPlaylist[index], state.mediaPlaylist[target]] = [state.mediaPlaylist[target], state.mediaPlaylist[index]];
+            if (state.mediaPlaylistIndex === index) state.mediaPlaylistIndex = target;
+            else if (state.mediaPlaylistIndex === target) state.mediaPlaylistIndex = index;
+            renderMediaPlaylist();
+        }
+
+        function removePlaylistItem(index) {
+            const wasCurrent = index === state.mediaPlaylistIndex;
+            state.mediaPlaylist.splice(index, 1);
+            if (!state.mediaPlaylist.length) {
+                stopPlaylist();
+                state.mediaPlaylistIndex = -1;
+                state.mediaType = 'demo';
+                clearMediaFrameBuffer();
+                document.getElementById('media-filename').textContent = 'فهرست پخش خالی است';
+                document.getElementById('media-status').textContent = 'چند ویدیو یا عکس انتخاب کنید';
+            } else if (wasCurrent) {
+                loadPlaylistItem(Math.min(index, state.mediaPlaylist.length - 1), false);
+            } else if (index < state.mediaPlaylistIndex) {
+                state.mediaPlaylistIndex--;
+            }
+            renderMediaPlaylist();
+        }
+
+        function syncPgmPlayPauseButtonUI() {
+            const icon = document.getElementById('pgm-play-pause-icon');
+            const label = document.getElementById('pgm-play-pause-label');
+            const status = document.getElementById('pgm-playback-status');
+            const btn = document.getElementById('btn-pgm-play-pause');
+            const v = document.getElementById('hidden-media-video');
+
+            if (state.mediaType === 'video' && v && state.mediaPlaylistIndex >= 0) {
+                if (v.paused) {
+                    if (icon) icon.textContent = '▶';
+                    if (label) label.textContent = 'پخش ویدیو (Play)';
+                    if (status) { status.textContent = '⏸ ویدیو در حالت مکث است (تصویر دوربین زنده است)'; status.className = 'text-[11px] font-mono text-amber-400'; }
+                    if (btn) btn.className = 'bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition';
+                } else {
+                    if (icon) icon.textContent = '⏸';
+                    if (label) label.textContent = 'مکث ویدیو (Pause)';
+                    if (status) { status.textContent = '▶ در حال پخش ویدیو'; status.className = 'text-[11px] font-mono text-emerald-400'; }
+                    if (btn) btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition';
+                }
+            } else {
+                if (icon) icon.textContent = '⏯';
+                if (label) label.textContent = 'پخش / مکث ویدیو (Play/Pause)';
+                if (status) { status.textContent = '▶ LIVE • دوربین زنده فعال است'; status.className = 'text-[11px] font-mono text-emerald-400'; }
+                if (btn) btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition';
+            }
+        }
+
+        function cueMediaItemToScreen(index) {
+            loadPlaylistItem(index, false);
+            if (!['media', 'pip', 'pip_lg', 'split', 'split23'].includes(state.pgmSource)) {
+                directCutToProgram('media');
+            }
+            syncPgmPlayPauseButtonUI();
+        }
+
+        function loadPlaylistItem(index, autoplay = false) {
+            if (index < 0 || index >= state.mediaPlaylist.length) return;
+            if (state.imageAdvanceTimer) { clearTimeout(state.imageAdvanceTimer); state.imageAdvanceTimer = null; }
+            clearMediaFrameBuffer();
+            const item = state.mediaPlaylist[index];
+            state.mediaPlaylistIndex = index;
+            state.mediaType = item.type;
+            const video = document.getElementById('hidden-media-video');
+            const img = document.getElementById('hidden-media-img');
+
+            if (item.type === 'video') {
+                video.pause();
+                state.mediaPlaylistRunning = Boolean(autoplay);
+                if (video.src !== item.url) {
+                    video.src = item.url;
+                    video.load();
+                }
+                video.playbackRate = state.mediaPlaybackRate || 1.0;
+                img.removeAttribute('src');
+                connectMediaElementToAudioMixer(video);
+
+                video.onloadeddata = () => {
+                    if (!autoplay && video.paused && video.currentTime === 0) {
+                        try { video.currentTime = 0.01; } catch (e) {}
+                    }
+                    syncPgmPlayPauseButtonUI();
+                };
+
+                video.onended = () => {
+                    const mode = document.getElementById('playlist-mode')?.value || state.mediaPlaylistMode || 'sequence';
+                    if (mode === 'single') {
+                        stopPlaylist();
+                        try { video.currentTime = 0; } catch (e) {}
+                        directCutToProgram('cam1');
+                        syncPgmPlayPauseButtonUI();
+                        return;
+                    }
+                    if (!state.mediaPlaylistRunning) {
+                        syncPgmPlayPauseButtonUI();
+                        return;
+                    }
+                    if (mode === 'sequence' && state.mediaPlaylistIndex < state.mediaPlaylist.length - 1) {
+                        loadPlaylistItem(state.mediaPlaylistIndex + 1, true);
+                    } else {
+                        stopPlaylist();
+                        directCutToProgram('cam1');
+                    }
+                    syncPgmPlayPauseButtonUI();
+                };
+
+                if (autoplay) {
+                    if (!['media', 'pip', 'pip_lg', 'split', 'split23'].includes(state.pgmSource)) {
+                        directCutToProgram('media');
+                    }
+                    video.play().then(() => syncPgmPlayPauseButtonUI()).catch(() => {
+                        syncPgmPlayPauseButtonUI();
+                    });
+                } else {
+                    video.pause();
+                }
+            } else {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                img.src = item.url;
+                if (autoplay && !['media', 'pip', 'pip_lg', 'split', 'split23'].includes(state.pgmSource)) {
+                    directCutToProgram('media');
+                }
+                const mode = document.getElementById('playlist-mode')?.value || state.mediaPlaylistMode || 'sequence';
+                if (state.mediaPlaylistRunning && autoplay) {
+                    state.imageAdvanceTimer = setTimeout(() => {
+                        if (mode === 'single') {
+                            stopPlaylist();
+                            directCutToProgram('cam1');
+                        } else if (state.mediaPlaylistRunning && state.mediaPlaylistIndex < state.mediaPlaylist.length - 1) {
+                            loadPlaylistItem(state.mediaPlaylistIndex + 1, true);
+                        } else {
+                            stopPlaylist();
+                            directCutToProgram('cam1');
+                        }
+                    }, 5000);
+                }
+            }
+
+            document.getElementById('media-filename').textContent = item.name;
+            document.getElementById('media-status').textContent = autoplay
+                ? `در حال پخش • ${index + 1} از ${state.mediaPlaylist.length}`
+                : `آماده روی تصویر • برای پخش دکمه Play را بزنید`;
+            renderMediaPlaylist();
+            syncPgmPlayPauseButtonUI();
+        }
+
+        function playPlaylist() {
+            if (!state.mediaPlaylist.length) {
+                document.getElementById('media-status').textContent = 'ابتدا فایل اضافه کنید.';
+                return;
+            }
+            state.mediaPlaylistMode = document.getElementById('playlist-mode')?.value || 'sequence';
+            state.mediaPlaylistRunning = true;
+            const idx = state.mediaPlaylistIndex >= 0 ? state.mediaPlaylistIndex : 0;
+            loadPlaylistItem(idx, true);
+        }
+
+        function stopPlaylist() {
+            state.mediaPlaylistRunning = false;
+            if (state.imageAdvanceTimer) { clearTimeout(state.imageAdvanceTimer); state.imageAdvanceTimer = null; }
+            const v = document.getElementById('hidden-media-video');
+            if (v) v.pause();
+            const status = document.getElementById('media-status');
+            if (status && state.mediaPlaylistIndex >= 0) {
+                status.textContent = `متوقف • ${state.mediaPlaylistIndex + 1} از ${state.mediaPlaylist.length}`;
+            }
+        }
+
+        function playPlaylistStep(delta) {
+            if (!state.mediaPlaylist.length) return;
+            const next = Math.max(0, Math.min(state.mediaPlaylist.length - 1, (state.mediaPlaylistIndex < 0 ? 0 : state.mediaPlaylistIndex) + delta));
+            loadPlaylistItem(next, true);
+        }
+
+        function toggleMediaPlayback() {
+            const v = document.getElementById('hidden-media-video');
+            if (state.mediaType === 'image') { playPlaylist(); return; }
+            if (v.paused) {
+                state.mediaPlaylistRunning = true;
+                v.playbackRate = state.mediaPlaybackRate || 1.0;
+                if (!['media', 'pip', 'pip_lg', 'split', 'split23'].includes(state.pgmSource)) directCutToProgram('media');
+                v.play().then(() => syncPgmPlayPauseButtonUI()).catch(() => {});
+            } else {
+                v.pause();
+                state.mediaPlaylistRunning = false;
+                syncPgmPlayPauseButtonUI();
+            }
+        }
+
+        function restartMedia() {
+            if (state.mediaPlaylistIndex >= 0) loadPlaylistItem(state.mediaPlaylistIndex, true);
+        }
+
+        function switchDirectorTab(tab) {
+            ['ptz', 'media'].forEach(t => {
+                const contentEl = document.getElementById(`tab-content-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (contentEl) contentEl.classList.toggle('hidden', t !== tab);
+                if (btnEl) {
+                    btnEl.className = (t === tab)
+                        ? 'py-2.5 text-emerald-400 border-b-2 border-emerald-500 bg-slate-900/60'
+                        : 'py-2.5 text-slate-400 hover:text-white';
+                }
+            });
+        }
+
+        // ============================================================================
+        // 15. WEBAUDIO MIXER (WITH DELAY SYNC NODES) & STABLE MP4 RECORDER
+        // ============================================================================
+        function initWebAudioMixer() {
+            if (state.audioCtx) return;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                state.audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+                state.destNode = state.audioCtx.createMediaStreamDestination();
+                const silentOsc = state.audioCtx.createOscillator();
+                const silentGain = state.audioCtx.createGain();
+                silentGain.gain.value = 0.00001;
+                const zeroOutGain = state.audioCtx.createGain();
+                zeroOutGain.gain.value = 0;
+                silentOsc.frequency.value = 440;
+                silentOsc.connect(silentGain);
+                silentGain.connect(state.destNode);
+                silentGain.connect(zeroOutGain);
+                zeroOutGain.connect(state.audioCtx.destination);
+                silentOsc.start();
+                if (state.audioCtx.state === 'suspended') state.audioCtx.resume().catch(() => {});
+            } catch (e) {}
+        }
+
+        function setVolumeBalance(ch, valPercent) {
+            const pct = Math.max(0, Math.min(200, Number(valPercent) || 0));
+            state.gains[ch] = pct / 100;
+            const lbl = document.getElementById(`vol-${ch}-lbl`);
+            if (lbl) lbl.textContent = `${pct}%`;
+            if (state.gainNodes[ch] && state.audioCtx) {
+                state.gainNodes[ch].gain.setTargetAtTime(state.gains[ch], state.audioCtx.currentTime, 0.03);
+            }
+        }
+
+        function disconnectMixerChannel(channel) {
+            try { if (state.sourceNodes[channel]) state.sourceNodes[channel].disconnect(); } catch (e) {}
+            try { if (state.gainNodes[channel]) state.gainNodes[channel].disconnect(); } catch (e) {}
+            if (channel === 'cam1') {
+                try { if (state.cam1DelayNode) state.cam1DelayNode.disconnect(); } catch (e) {}
+                state.cam1DelayNode = null;
+            }
+            delete state.sourceNodes[channel];
+            delete state.gainNodes[channel];
+        }
+
+        function connectStreamToAudioMixer(channel, stream) {
+            if (!stream || !stream.getAudioTracks || stream.getAudioTracks().length === 0) {
+                disconnectMixerChannel(channel);
+                return;
+            }
+            initWebAudioMixer();
+            if (!state.audioCtx || !state.destNode) return;
+            try {
+                disconnectMixerChannel(channel);
+                const audioOnlyStream = new MediaStream(stream.getAudioTracks());
+                const source = state.audioCtx.createMediaStreamSource(audioOnlyStream);
+                const gain = state.audioCtx.createGain();
+                gain.gain.value = state.gains[channel] ?? 0.45;
+
+                if (channel === 'cam1') {
+                    const delayNode = state.audioCtx.createDelay(1.0);
+                    delayNode.delayTime.value = (state.cam1SyncDelayMs || 0) / 1000;
+                    source.connect(delayNode);
+                    delayNode.connect(gain);
+                    gain.connect(state.destNode);
+                    state.cam1DelayNode = delayNode;
+                } else {
+                    source.connect(gain);
+                    gain.connect(state.destNode);
+                }
+
+                state.sourceNodes[channel] = source;
+                state.gainNodes[channel] = gain;
+            } catch (e) {
+                disconnectMixerChannel(channel);
+            }
+        }
+
+        function connectMediaElementToAudioMixer(videoEl) {
+            initWebAudioMixer();
+            if (!state.audioCtx || state.gainNodes['mediaEl']) return;
+            try {
+                const src = state.audioCtx.createMediaElementSource(videoEl);
+                const delayNode = state.audioCtx.createDelay(2.0);
+                delayNode.delayTime.value = (state.mediaSyncDelayMs || 0) / 1000;
+                const gain = state.audioCtx.createGain();
+                gain.gain.value = state.gains.media ?? 1.35;
+
+                src.connect(delayNode);
+                delayNode.connect(gain);
+                gain.connect(state.destNode);
+                gain.connect(state.audioCtx.destination);
+
+                state.mediaDelayNode = delayNode;
+                state.gainNodes['media'] = gain;
+                state.gainNodes['mediaEl'] = true;
+            } catch (e) {}
+        }
+
+        function getMp4CandidateMimeTypes(hasAudio = true) {
+            const candidates = hasAudio ? [
+                'video/mp4;codecs="avc1.42E01E, mp4a.40.2"',
+                'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+                'video/mp4;codecs="avc1.4d401f, mp4a.40.2"',
+                'video/mp4;codecs=avc1,mp4a.40.2',
+                'video/mp4;codecs=h264,aac',
+                'video/mp4;codecs=h264,opus',
+                'video/mp4',
+                'video/webm;codecs=h264,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm'
+            ] : [
+                'video/mp4;codecs=avc1.42E01E',
+                'video/mp4;codecs=avc1',
+                'video/mp4;codecs=h264',
+                'video/mp4',
+                'video/webm;codecs=h264',
+                'video/webm'
+            ];
+
+            const supported = [];
+            if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+                for (const mime of candidates) {
+                    try {
+                        if (MediaRecorder.isTypeSupported(mime)) supported.push(mime);
+                    } catch (e) {}
+                }
+            }
+            return supported;
+        }
+
+        function toggleRecording() {
+            if (state.isRecording) {
+                stopProgramRecording();
+            } else {
+                startProgramRecording().catch(err => {
+                    const visible = document.getElementById('recording-status-visible');
+                    if (visible) visible.textContent = `ضبط شروع نشد: ${err?.message || err}`;
+                });
+            }
+        }
+
+        function togglePauseResumeRecording() {
+            const rec = state.mediaRecorder;
+            if (!rec || !state.isRecording) return;
+            const visible = document.getElementById('recording-status-visible');
+            if (rec.state === 'recording' && typeof rec.pause === 'function') {
+                rec.pause();
+                if (visible) visible.textContent = '⏸ ضبط موقتاً متوقف شد (Paused) • برای ادامه روی «⏯ مکث/ادامه ضبط» بزنید.';
+            } else if (rec.state === 'paused' && typeof rec.resume === 'function') {
+                rec.resume();
+                if (visible) visible.textContent = '🔴 ضبط مجدداً ادامه یافت (Recording MP4)…';
+            }
+        }
+
+        async function startProgramRecording() {
+            const downloadSlot = document.getElementById('recorded-download-slot');
+            if (downloadSlot) {
+                downloadSlot.classList.add('hidden');
+                downloadSlot.innerHTML = '';
+            }
+            const setStatus = (msg) => {
+                const visible = document.getElementById('recording-status-visible');
+                if (visible) visible.textContent = msg;
+            };
+
+            try {
+                if (state.isRecording) return;
+                if (typeof MediaRecorder === 'undefined') {
+                    setStatus('ضبط در این مرورگر پشتیبانی نمی‌شود.');
+                    return;
+                }
+                const cPgm = document.getElementById('canvas-pgm');
+                if (!cPgm) return;
+
+                if (!compositorRunning && state.role === 'director') {
+                    startCanvasCompositorLoop();
+                }
+                const ctxPgm = cPgm.getContext('2d', { alpha: false });
+                if (ctxPgm) {
+                    drawSourceScene(ctxPgm, state.pgmSource, cPgm.width, cPgm.height);
+                }
+
+                initWebAudioMixer();
+                if (state.audioCtx && state.audioCtx.state === 'suspended') {
+                    await state.audioCtx.resume().catch(() => {});
+                }
+
+                if (state.remoteCam1Stream) {
+                    state.remoteCam1Stream.getAudioTracks().forEach(t => { t.enabled = true; });
+                    connectStreamToAudioMixer('cam1', state.remoteCam1Stream);
+                }
+
+                const captureFn = cPgm.captureStream || cPgm.mozCaptureStream;
+                if (typeof captureFn !== 'function') {
+                    setStatus('این مرورگر از captureStream پشتیبانی نمی‌کند.');
+                    return;
+                }
+                const existingTrack = state.persistentCanvasStream?.getVideoTracks?.()[0];
+                if (!state.persistentCanvasStream || !existingTrack || existingTrack.readyState !== 'live') {
+                    state.persistentCanvasStream = captureFn.call(cPgm, 30);
+                }
+                const videoTrack = state.persistentCanvasStream.getVideoTracks()[0];
+                if (!videoTrack) {
+                    setStatus('ترک ویدیوی خروجی ساخته نشد.');
+                    return;
+                }
+
+                const combinedTracks = [videoTrack];
+                const hasCam1OrMediaAudio = Boolean(
+                    state.remoteCam1Stream?.getAudioTracks?.().some(t => t.readyState === 'live') ||
+                    (state.mediaType === 'video' && state.mediaPlaylistRunning)
+                );
+                const mixedAudioTrack = (hasCam1OrMediaAudio && state.audioCtx && state.audioCtx.state === 'running')
+                    ? state.destNode?.stream?.getAudioTracks?.().find(t => t.readyState === 'live')
+                    : null;
+                if (mixedAudioTrack) {
+                    combinedTracks.push(mixedAudioTrack);
+                }
+                const recordingStream = new MediaStream(combinedTracks);
+
+                state.recordedChunks = [];
+                const candidates = getMp4CandidateMimeTypes(!!mixedAudioTrack);
+                // 2.5 Mbps keeps 720p30 crisp while preventing mobile encoder overload & A/V drift
+                const targetVideoBps = 2500000;
+
+                let recorder = null;
+                let chosenMime = '';
+                const tryConfigs = [
+                    ...candidates.map(m => ({ mimeType: m, videoBitsPerSecond: targetVideoBps, audioBitsPerSecond: 128000 })),
+                    ...candidates.map(m => ({ mimeType: m })),
+                    {}
+                ];
+
+                for (const cfg of tryConfigs) {
+                    try {
+                        const testRec = Object.keys(cfg).length ? new MediaRecorder(recordingStream, cfg) : new MediaRecorder(recordingStream);
+                        recorder = testRec;
+                        chosenMime = testRec.mimeType || cfg.mimeType || '';
+                        break;
+                    } catch (err) {
+                        recorder = null;
+                    }
+                }
+
+                if (!recorder) {
+                    const videoOnlyStream = new MediaStream([videoTrack]);
+                    recorder = new MediaRecorder(videoOnlyStream);
+                    chosenMime = recorder.mimeType || '';
+                }
+
+                state.activeRecMime = chosenMime;
+                state.mediaRecorder = recorder;
+
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        state.recordedChunks.push(e.data);
+                    }
+                };
+
+                recorder.onstop = () => {
+                    try {
+                        saveRecordedVideo();
+                    } catch (e) {
+                        setStatus(`ذخیره فایل ناموفق بود: ${e.message || e}`);
+                    }
+                    if (state.recordingTimer) {
+                        clearInterval(state.recordingTimer);
+                        state.recordingTimer = null;
+                    }
+                    state.mediaRecorder = null;
+                };
+
+                // 1000ms timeslice flushes chunks steadily and prevents A/V muxer drift on long recordings
+                recorder.start(1000);
+
+                state.isRecording = true;
+                state.recordingStartAt = Date.now();
+                const pauseRecBtn = document.getElementById('btn-rec-pause-resume');
+                if (pauseRecBtn) { pauseRecBtn.classList.remove('hidden'); pauseRecBtn.classList.add('inline-flex'); }
+                const btn = document.getElementById('btn-record-pgm');
+                if (btn) {
+                    btn.className = 'bg-amber-500 hover:bg-amber-400 text-black font-black text-xs px-3 py-1.5 rounded-lg shadow-lg flex items-center gap-1.5 transition animate-pulse';
+                }
+                document.getElementById('btn-record-label').innerText = '⏹ توقف و ذخیره (00:00 • MP4)';
+
+                if (state.recordingTimer) clearInterval(state.recordingTimer);
+                state.recordingTimer = setInterval(() => {
+                    if (!state.isRecording) return;
+                    const sec = Math.max(0, Math.floor((Date.now() - state.recordingStartAt) / 1000));
+                    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+                    const ss = String(sec % 60).padStart(2, '0');
+                    const lbl = document.getElementById('btn-record-label');
+                    if (lbl) lbl.innerText = `⏹ توقف و ذخیره (${mm}:${ss} • MP4)`;
+                }, 500);
+
+                setStatus('🔴 در حال ضبط مستر (720p MP4) • سینک پایدار صدا و تصویر مجری فعال است.');
+            } catch (e) {
+                state.isRecording = false;
+                setStatus(`ضبط شروع نشد: ${e?.message || e}`);
+                const label = document.getElementById('btn-record-label');
+                if (label) label.innerText = 'ضبط مستر خروجی (MP4)';
+            }
+        }
+
+        function stopProgramRecording() {
+            const recorder = state.mediaRecorder;
+            const visible = document.getElementById('recording-status-visible');
+            if (state.recordingTimer) {
+                clearInterval(state.recordingTimer);
+                state.recordingTimer = null;
+            }
+            const pauseRecBtn = document.getElementById('btn-rec-pause-resume');
+            if (pauseRecBtn) { pauseRecBtn.classList.add('hidden'); pauseRecBtn.classList.remove('inline-flex'); }
+            const btn = document.getElementById('btn-record-pgm');
+            if (btn) {
+                btn.className = 'bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-lg shadow-red-600/20 flex items-center gap-1.5 transition';
+            }
+            if (!recorder || !state.isRecording) return;
+            try {
+                state.isRecording = false;
+                const label = document.getElementById('btn-record-label');
+                if (label) label.innerText = 'در حال ساخت MP4…';
+                if (visible) visible.textContent = 'ضبط متوقف شد؛ در حال ساخت فایل MP4…';
+                if (recorder.state === 'recording' || recorder.state === 'paused') {
+                    try { recorder.requestData(); } catch (e) {}
+                    recorder.stop();
+                } else {
+                    saveRecordedVideo();
+                }
+            } catch (e) {
+                state.isRecording = false;
+            }
+        }
+
+        function saveRecordedVideo() {
+            const chunks = state.recordedChunks || [];
+            const visible = document.getElementById('recording-status-visible');
+            const label = document.getElementById('btn-record-label');
+            const downloadSlot = document.getElementById('recorded-download-slot');
+
+            if (label) label.innerText = 'ضبط مستر خروجی (MP4)';
+
+            if (!chunks.length) {
+                if (visible) visible.textContent = 'فایلی ذخیره نشد (حداقل ۲ ثانیه ضبط کنید).';
+                return;
+            }
+            const blob = new Blob(chunks, { type: 'video/mp4' });
+            if (!blob.size) return;
+
+            if (state.lastRecordedBlobUrl) {
+                try { URL.revokeObjectURL(state.lastRecordedBlobUrl); } catch (e) {}
+            }
+            const url = URL.createObjectURL(blob);
+            state.lastRecordedBlobUrl = url;
+            const fileName = `PRISM_Studio_${Date.now()}.mp4`;
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
+            const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+            if (visible) visible.textContent = `✅ ویدیو با موفقیت با فرمت MP4 ذخیره شد (${sizeMb} MB).`;
+
+            if (downloadSlot) {
+                downloadSlot.innerHTML = `<a href="${url}" download="${fileName}" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow transition">⬇️ دانلود فایل MP4 (${sizeMb} MB)</a>`;
+                downloadSlot.classList.remove('hidden');
+            }
+        }
+
+        function takeProgramSnapshot() {
+            const cPgm = document.getElementById('canvas-pgm');
+            const a = document.createElement('a');
+            a.href = cPgm.toDataURL('image/png');
+            a.download = `Snapshot_${Date.now()}.png`;
+            a.click();
+        }
+
+        function generateQrCode(pin) {
+            const box = document.getElementById('qrcode-box');
+            if (!box) return;
+            box.innerHTML = '';
+            const url = `${window.location.origin}${window.location.pathname}?connect=${pin}`;
+            new QRCode(box, { text: url, width: 170, height: 170 });
+        }
+
+        function toggleQrModal(show) {
+            document.getElementById('qr-modal').classList.toggle('hidden', !show);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setCam1Rotation(270);
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const connectPin = params.get('connect');
+                if (connectPin) {
+                    initDirectorRole().then(() => {
+                        const inp = document.getElementById('dir-connect-input');
+                        if (inp) inp.value = connectPin;
+                        connectToWirelessCamera();
+                    });
+                }
+            } catch (e) {}
+        });
+    </script>
+</body>
+</html>
