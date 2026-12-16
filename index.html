@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تحلیلگر زبان بدن خبر | شمارنده خودکار</title>
+  <title>تحلیلگر علمی زبان بدن | FACS + Baseline</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
   <style>
@@ -55,12 +55,12 @@
 
     h1 {
       margin: 0;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
     }
 
     .status-pill {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       padding: 4px 10px;
       border-radius: 999px;
       background: var(--surface-2);
@@ -89,7 +89,7 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: 62vh;
+      max-height: 60vh;
       object-fit: contain;
     }
 
@@ -97,8 +97,35 @@
       padding: 28px 16px;
       text-align: center;
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
+
+    .phase-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      margin-bottom: 5px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .progress-fill.scan { background: var(--warn); }
 
     .controls-grid {
       display: grid;
@@ -117,7 +144,7 @@
     }
 
     .field label {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
@@ -131,7 +158,7 @@
       border-radius: 10px;
       padding: 9px 11px;
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       outline: none;
     }
 
@@ -144,7 +171,7 @@
       display: flex;
       gap: 14px;
       flex-wrap: wrap;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: var(--muted);
     }
 
@@ -153,6 +180,25 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
+    }
+
+    .baseline-card {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-align: center;
+    }
+
+    .baseline-card strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text);
+      margin-top: 2px;
     }
 
     .btn-row {
@@ -168,7 +214,7 @@
       padding: 11px 14px;
       border-radius: 11px;
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       text-align: center;
@@ -181,70 +227,80 @@
     .btn.upload { background: #2a3040; border-style: dashed; grid-column: 1 / -1; }
     .btn.download { background: #1e7e4f; border-color: #1e7e4f; color: #fff; grid-column: 1 / -1; }
 
-    .progress-bar {
-      width: 100%;
-      height: 6px;
-      background: var(--surface-2);
-      border-radius: 999px;
-      overflow: hidden;
-      display: none;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.12s linear;
-    }
-
     .log-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: var(--muted);
       margin-bottom: 8px;
     }
 
     .log-box {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--muted);
-      max-height: 130px;
+      max-height: 170px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
 
     .log-item {
       background: var(--surface-2);
-      padding: 6px 10px;
+      padding: 7px 10px;
       border-radius: 8px;
       border-right: 3px solid var(--accent);
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 3px;
     }
 
-    video { display: none; }
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .log-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* حفظ دیکودر سخت‌افزاری کروم اندروید بدون لگ */
+    #srcVideo {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+      z-index: -1;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="card header">
-      <h1>تحلیلگر زبان بدن خبر</h1>
-      <span id="modelStatus" class="status-pill busy">در حال بارگذاری مدل هوش مصنوعی...</span>
+      <h1>تحلیلگر علمی زبان بدن (FACS + Baseline)</h1>
+      <span id="modelStatus" class="status-pill busy">در حال بارگذاری مدل...</span>
     </div>
 
     <div class="card">
       <div class="stage-wrap">
         <div id="placeholder" class="placeholder">
-          ویدیوی خبر را انتخاب کن تا «صداقت کامل»، هشدار ۳ ثانیه‌ای و شمارنده دروغ پایین تصویر قرار بگیرد.
+          ویدیوی سخنرانی یا مصاحبه را انتخاب کن تا ابتدا «خط پایه شخصی» فرد استخراج و سپس ناهنجاری‌های علمی (خوشه نشانه‌ها) تحلیل و ذخیره شود.
         </div>
         <canvas id="outCanvas" style="display:none;"></canvas>
       </div>
-      <div style="margin-top:10px;">
-        <div id="progressBar" class="progress-bar">
+      <div id="progressWrap" style="display:none;">
+        <div class="phase-info">
+          <span id="phaseLabel">آماده</span>
+          <span id="phasePercent">۰٪</span>
+        </div>
+        <div class="progress-bar">
           <div id="progressFill" class="progress-fill"></div>
         </div>
       </div>
@@ -258,21 +314,29 @@
 
       <div class="controls-grid">
         <div class="field">
-          <label>
-            <span>حساسیت تشخیص</span>
-            <strong id="sensLabel">متوسط (۵۰٪)</strong>
-          </label>
-          <input id="sensitivity" type="range" min="25" max="80" value="50" />
+          <label><span>نوع موقعیت ویدیو (بسیار مهم)</span></label>
+          <select id="contextMode">
+            <option value="speech" selected>سخنرانی / چهره سیاسی (فیلتر تله‌پرامپتر و جمعیت)</option>
+            <option value="interview">مصاحبه / گفتگوی دونفره (حساس به فرار نگاه)</option>
+          </select>
         </div>
 
         <div class="field">
           <label><span>کیفیت خروجی روی موبایل</span></label>
           <select id="maxRes">
             <option value="720" selected>720p (پیشنهادی و روان)</option>
-            <option value="1080">1080p (کیفیت بالا)</option>
             <option value="540">540p (خیلی سریع)</option>
+            <option value="1080">1080p (کیفیت بالا)</option>
           </select>
         </div>
+      </div>
+
+      <div class="field">
+        <label>
+          <span>سخت‌گیری موتور علمی (تغییر آنی پس از اسکن اول)</span>
+          <strong id="sensLabel">استاندارد علمی (۵۰٪)</strong>
+        </label>
+        <input id="sensitivity" type="range" min="25" max="80" value="50" />
       </div>
 
       <div class="field">
@@ -283,29 +347,34 @@
       <div class="toggles">
         <label><input id="showFaceBox" type="checkbox" checked /> کادر مینیمال دور چهره</label>
         <label><input id="showRedBorder" type="checkbox" checked /> حاشیه قرمز هنگام هشدار</label>
-        <label><input id="mutePreview" type="checkbox" /> بی‌صدا حین رندر (صدا در خروجی می‌ماند)</label>
+      </div>
+
+      <div id="baselineCard" class="baseline-card">
+        <div>نرخ پلک پایه<strong id="statBpm">-</strong></div>
+        <div>تشخیص چهره<strong id="statFace">-</strong></div>
+        <div>خوشه‌های کشف‌شده<strong id="statClusters">-</strong></div>
       </div>
 
       <div class="btn-row">
-        <button id="btnPreview" class="btn" disabled>پیش‌نمایش زنده</button>
-        <button id="btnRecord" class="btn primary" disabled>شروع تحلیل و ذخیره ویدیو</button>
-        <button id="btnStop" class="btn" style="display:none; grid-column:1/-1;">توقف و ذخیره تا همین لحظه</button>
-        <a id="downloadLink" class="btn download" style="display:none;" download="news-lie-check.mp4">دانلود مجدد ویدیوی خروجی</a>
+        <button id="btnPreview" class="btn" disabled>اسکن و پیش‌نمایش</button>
+        <button id="btnRecord" class="btn primary" disabled>تحلیل و ذخیره ویدیو</button>
+        <button id="btnStop" class="btn" style="display:none; grid-column:1/-1;">توقف</button>
+        <a id="downloadLink" class="btn download" style="display:none;" download="news-facs-analysis.mp4">دانلود مجدد ویدیوی خروجی</a>
       </div>
     </div>
 
     <div class="card">
       <div class="log-header">
-        <span>موارد ثبت‌شده در ویدیو:</span>
+        <span>گزارش علمی نشانه‌ها و کدهای FACS:</span>
         <strong id="totalCountBadge" style="color:var(--ok);">صداقت کامل</strong>
       </div>
       <div id="eventLog" class="log-box">
-        <div style="opacity:0.65;">هنوز موردی ثبت نشده است.</div>
+        <div style="opacity:0.65;">هنوز تحلیلی انجام نشده است.</div>
       </div>
     </div>
   </div>
 
-  <video id="srcVideo" playsinline crossorigin="anonymous"></video>
+  <video id="srcVideo" playsinline webkit-playsinline preload="auto"></video>
 
   <script type="module">
     import {
@@ -319,52 +388,66 @@
     const outCanvas = document.getElementById("outCanvas");
     const ctx = outCanvas.getContext("2d", { alpha: false });
     const placeholder = document.getElementById("placeholder");
+    const contextModeEl = document.getElementById("contextMode");
     const sensitivityEl = document.getElementById("sensitivity");
     const sensLabel = document.getElementById("sensLabel");
     const maxResEl = document.getElementById("maxRes");
     const disclaimerInput = document.getElementById("disclaimerText");
     const showFaceBoxEl = document.getElementById("showFaceBox");
     const showRedBorderEl = document.getElementById("showRedBorder");
-    const mutePreviewEl = document.getElementById("mutePreview");
+    const baselineCard = document.getElementById("baselineCard");
+    const statBpm = document.getElementById("statBpm");
+    const statFace = document.getElementById("statFace");
+    const statClusters = document.getElementById("statClusters");
     const btnPreview = document.getElementById("btnPreview");
     const btnRecord = document.getElementById("btnRecord");
     const btnStop = document.getElementById("btnStop");
     const downloadLink = document.getElementById("downloadLink");
-    const progressBar = document.getElementById("progressBar");
+    const progressWrap = document.getElementById("progressWrap");
+    const phaseLabel = document.getElementById("phaseLabel");
+    const phasePercent = document.getElementById("phasePercent");
     const progressFill = document.getElementById("progressFill");
     const eventLog = document.getElementById("eventLog");
     const totalCountBadge = document.getElementById("totalCountBadge");
 
-    const ALERT_DURATION_MS = 3000; // مدت نمایش توضیح قرمز: دقیقاً ۳ ثانیه
-    const COOLDOWN_AFTER_ALERT_MS = 2000; // حداقل ۲ ثانیه نمایش شمارنده قبل از هشدار بعدی
+    // بوم میانی برای تشخیص دقیق چهره حتی در نماهای باز تریبون و زوایای سه‌رخ
+    const detectCanvas = document.createElement("canvas");
+    const detectCtx = detectCanvas.getContext("2d", { alpha: false });
+
+    const ALERT_DURATION_SEC = 3.0; // دقیقاً ۳ ثانیه نمایش توضیح قرمز
+    const COOLDOWN_AFTER_ALERT_SEC = 2.0; // ۲ ثانیه نمایش شمارنده جدید قبل از هشدار بعدی
+    const SCAN_INTERVAL_SEC = 0.065; // ~۱۵ فریم بر ثانیه برای شکار ریزحالات (Micro-expressions)
 
     let faceLandmarker = null;
-    let isRunning = false;
-    let isRecording = false;
+    let monotonicTsMs = 0;
+    let mode = "idle"; // idle | scanning | exporting | previewing
+    let abortFlag = false;
     let rafId = null;
-    let lastTimestampMs = -1;
+    let vfcId = null;
     let videoUrl = null;
     let outputUrl = null;
 
-    // Web Audio برای حفظ صدای اصلی ویدیو در فایل خروجی
-    let audioCtx = null;
-    let mediaSourceNode = null;
-    let audioDestNode = null;
-    let speakerGainNode = null;
+    // کش داده خام اسکن مرحله ۱ (برای تحلیل مجدد آنی بدون اسکن دوباره)
+    let rawScan = {
+      valid: false,
+      duration: 0,
+      frames: [], // آرایه کامل ویژگی‌های FACS و زاویه سه‌بعدی در هر فریم
+      boxes: [], // [{ t, box }]
+      faceDetectedFrames: 0,
+      totalFrames: 0
+    };
+
+    // نتیجه تحلیل علمی
+    let analysisResult = {
+      alerts: [],
+      baselineBpm: 0
+    };
+
     let mediaRecorder = null;
     let recordedChunks = [];
-
-    const tracker = {
-      blinkTimes: [],
-      wasBlinking: false,
-      lipPressSince: 0,
-      gazeAwaySince: 0,
-      browTenseSince: 0,
-      prevNose: null,
-      lieCount: 0,
-      activeAlert: null, // { text, startMs, untilMs }
-      cooldownUntilMs: 0
-    };
+    let fallbackAudioCtx = null;
+    let fallbackSource = null;
+    let fallbackDest = null;
 
     function toPersianDigits(num) {
       return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
@@ -376,19 +459,10 @@
       return `${toPersianDigits(count)} دروغ`;
     }
 
-    function resetTracker() {
-      tracker.blinkTimes = [];
-      tracker.wasBlinking = false;
-      tracker.lipPressSince = 0;
-      tracker.gazeAwaySince = 0;
-      tracker.browTenseSince = 0;
-      tracker.prevNose = null;
-      tracker.lieCount = 0;
-      tracker.activeAlert = null;
-      tracker.cooldownUntilMs = 0;
-      totalCountBadge.textContent = "صداقت کامل";
-      totalCountBadge.style.color = "var(--ok)";
-      eventLog.innerHTML = '<div style="opacity:0.65;">در حال بررسی ویدیو...</div>';
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${toPersianDigits(String(m).padStart(2, "0"))}:${toPersianDigits(String(s).padStart(2, "0"))}`;
     }
 
     function setStatus(text, type = "") {
@@ -396,45 +470,68 @@
       modelStatus.className = "status-pill " + type;
     }
 
-    sensitivityEl.addEventListener("input", () => {
+    function setProgress(label, pct, isScan = false) {
+      progressWrap.style.display = "block";
+      phaseLabel.textContent = label;
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      phasePercent.textContent = `${toPersianDigits(clamped)}٪`;
+      progressFill.style.width = `${clamped}%`;
+      progressFill.className = isScan ? "progress-fill scan" : "progress-fill";
+    }
+
+    function updateSensLabel() {
       const v = Number(sensitivityEl.value);
-      const label = v <= 40 ? "زیاد" : v <= 60 ? "متوسط" : "کم";
+      const label = v <= 38 ? "حساس" : v <= 60 ? "استاندارد علمی" : "خیلی سخت‌گیر";
       sensLabel.textContent = `${label} (${toPersianDigits(v)}٪)`;
-    });
+    }
+    updateSensLabel();
 
-    mutePreviewEl.addEventListener("change", () => {
-      if (speakerGainNode) {
-        speakerGainNode.gain.value = mutePreviewEl.checked ? 0 : 1;
+    // بازمحاسبه آنی موتور علمی هنگام تغییر حساسیت یا حالت ویدیو (در ۵ میلی‌ثانیه!)
+    function recomputeIfCached() {
+      if (rawScan.valid && mode === "idle") {
+        runScientificAnalysisEngine();
       }
+    }
+
+    sensitivityEl.addEventListener("input", () => {
+      updateSensLabel();
+      recomputeIfCached();
     });
 
-    // ۱. بارگذاری مدل MediaPipe
+    contextModeEl.addEventListener("change", recomputeIfCached);
+
+    // ۱. بارگذاری مدل MediaPipe با پشتیبانی سه‌رخ و زوایای سخنرانی
     async function initModel() {
       const wasmUrl = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
       const modelUrl = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+      const commonOpts = {
+        outputFaceBlendshapes: true,
+        runningMode: "VIDEO",
+        numFaces: 1,
+        minFaceDetectionConfidence: 0.20,
+        minFacePresenceConfidence: 0.20,
+        minTrackingConfidence: 0.20
+      };
+
       try {
         const vision = await FilesetResolver.forVisionTasks(wasmUrl);
         faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
-          outputFaceBlendshapes: true,
-          runningMode: "VIDEO",
-          numFaces: 1
+          ...commonOpts,
+          baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" }
         });
-        setStatus("مدل آماده است (آفلاین)", "ready");
+        setStatus("موتور علمی FACS آماده است", "ready");
         if (srcVideo.readyState >= 1) enableButtons();
       } catch (err) {
         try {
           const vision = await FilesetResolver.forVisionTasks(wasmUrl);
           faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
-            outputFaceBlendshapes: true,
-            runningMode: "VIDEO",
-            numFaces: 1
+            ...commonOpts,
+            baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" }
           });
-          setStatus("مدل آماده است (CPU)", "ready");
+          setStatus("موتور آماده است (CPU)", "ready");
           if (srcVideo.readyState >= 1) enableButtons();
         } catch (err2) {
-          setStatus("خطا در بارگذاری مدل (اینترنت/فیلترشکن را چک کن)", "error");
+          setStatus("خطا در بارگذاری مدل (فیلترشکن را چک کن)", "error");
         }
       }
     }
@@ -446,17 +543,22 @@
       btnRecord.disabled = false;
     }
 
-    function fitCanvasToVideo() {
+    function fitCanvases() {
       const vw = srcVideo.videoWidth || 720;
       const vh = srcVideo.videoHeight || 1280;
       const maxDim = Number(maxResEl.value) || 720;
-      const scale = Math.min(1, maxDim / Math.max(vw, vh));
-      outCanvas.width = Math.max(2, Math.round((vw * scale) / 2) * 2);
-      outCanvas.height = Math.max(2, Math.round((vh * scale) / 2) * 2);
+      const outScale = Math.min(1, maxDim / Math.max(vw, vh));
+      outCanvas.width = Math.max(2, Math.round((vw * outScale) / 2) * 2);
+      outCanvas.height = Math.max(2, Math.round((vh * outScale) / 2) * 2);
+
+      // رزولوشن ۴۸۰ برای تشخیص دقیق چشم و لب حتی در نماهای باز سخنرانی
+      const detScale = Math.min(1, 480 / Math.max(vw, vh));
+      detectCanvas.width = Math.max(64, Math.round(vw * detScale));
+      detectCanvas.height = Math.max(64, Math.round(vh * detScale));
     }
 
     function renderStaticPreview() {
-      if (srcVideo.readyState < 1 || isRunning) return;
+      if (srcVideo.readyState < 1 || mode !== "idle") return;
       ctx.drawImage(srcVideo, 0, 0, outCanvas.width, outCanvas.height);
       drawBottomHud(outCanvas.width, outCanvas.height, {
         isAlert: false,
@@ -467,19 +569,22 @@
     }
 
     maxResEl.addEventListener("change", () => {
-      if (srcVideo.readyState >= 1 && !isRunning) {
-        fitCanvasToVideo();
+      if (srcVideo.readyState >= 1 && mode === "idle") {
+        fitCanvases();
         renderStaticPreview();
       }
     });
 
     disclaimerInput.addEventListener("input", renderStaticPreview);
 
-    // ۲. انتخاب ویدیو از موبایل
+    // ۲. انتخاب ویدیو از حافظه موبایل
     videoInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      stopSession(false);
+      cancelAll();
+      rawScan.valid = false;
+      analysisResult.alerts = [];
+      baselineCard.style.display = "none";
 
       if (videoUrl) URL.revokeObjectURL(videoUrl);
       videoUrl = URL.createObjectURL(file);
@@ -487,10 +592,15 @@
       srcVideo.load();
 
       srcVideo.onloadedmetadata = () => {
-        fitCanvasToVideo();
+        fitCanvases();
         placeholder.style.display = "none";
         outCanvas.style.display = "block";
         downloadLink.style.display = "none";
+        progressWrap.style.display = "none";
+        eventLog.innerHTML = '<div style="opacity:0.65;">ویدیو آماده استخراج خط پایه و تحلیل علمی است.</div>';
+        totalCountBadge.textContent = "صداقت کامل";
+        totalCountBadge.style.color = "var(--ok)";
+
         srcVideo.currentTime = 0.05;
         srcVideo.onseeked = () => {
           renderStaticPreview();
@@ -500,522 +610,38 @@
       };
     });
 
-    // ۳. تحلیل زبان بدن و مدیریت چرخه «صداقت کامل -> ۳ ثانیه هشدار -> شمارنده دروغ»
-    function getScore(map, key) {
-      return map[key] || 0;
-    }
-
-    function analyzeBehavior(result, videoTimeSec) {
-      const nowMs = videoTimeSec * 1000;
-
-      // اگر در حال نمایش هشدار ۳ ثانیه‌ای هستیم
-      if (tracker.activeAlert) {
-        if (nowMs <= tracker.activeAlert.untilMs) {
-          const progress = Math.max(
-            0,
-            Math.min(1, (tracker.activeAlert.untilMs - nowMs) / ALERT_DURATION_MS)
-          );
-          return {
-            isAlert: true,
-            alertText: tracker.activeAlert.text,
-            alertProgress: progress,
-            lieCount: tracker.lieCount
-          };
-        } else {
-          // پایان ۳ ثانیه -> بازگشت به حالت شمارنده («یک دروغ»، «۲ دروغ» و...)
-          tracker.activeAlert = null;
+    function seekVideoTo(timeSec) {
+      return new Promise((resolve) => {
+        if (Math.abs(srcVideo.currentTime - timeSec) < 0.02) {
+          resolve();
+          return;
         }
-      }
-
-      // تا پایان وقفه ۲ ثانیه‌ای، مورد جدیدی ثبت نکن تا شمارنده خوانا بماند
-      if (nowMs < tracker.cooldownUntilMs) {
-        return {
-          isAlert: false,
-          alertText: null,
-          alertProgress: 0,
-          lieCount: tracker.lieCount
+        const onSeeked = () => {
+          srcVideo.removeEventListener("seeked", onSeeked);
+          resolve();
         };
-      }
-
-      // تنظیم آستانه‌ها بر اساس اسلایدر حساسیت (۲۵ = خیلی حساس، ۸۰ = سخت‌گیر)
-      const sens = Number(sensitivityEl.value);
-      const factor = (sens - 50) / 100; // بین -0.25 تا +0.30
-
-      let detectedText = null;
-
-      if (result.faceBlendshapes?.length > 0 && result.faceLandmarks?.length > 0) {
-        const bs = {};
-        for (const c of result.faceBlendshapes[0].categories) {
-          bs[c.categoryName] = c.score;
-        }
-        const lm = result.faceLandmarks[0];
-
-        // ۱) پلک زدن سریع
-        const blinkAvg = (getScore(bs, "eyeBlinkLeft") + getScore(bs, "eyeBlinkRight")) / 2;
-        if (blinkAvg > 0.48 && !tracker.wasBlinking) {
-          tracker.wasBlinking = true;
-          tracker.blinkTimes.push(nowMs);
-        } else if (blinkAvg < 0.25) {
-          tracker.wasBlinking = false;
-        }
-        tracker.blinkTimes = tracker.blinkTimes.filter((t) => nowMs - t <= 5500);
-        const blinkLimit = sens <= 40 ? 3 : sens <= 65 ? 4 : 5;
-        if (tracker.blinkTimes.length >= blinkLimit) {
-          detectedText = "پلک زدن سریع • احتمال استرس یا دروغ";
-          tracker.blinkTimes = [];
-        }
-
-        // ۲) فشردن یا جمع کردن لب‌ها
-        if (!detectedText) {
-          const lipPress = Math.max(
-            (getScore(bs, "mouthPressLeft") + getScore(bs, "mouthPressRight")) / 2,
-            (getScore(bs, "mouthRollLower") + getScore(bs, "mouthRollUpper")) / 2
-          );
-          if (lipPress > 0.36 + factor * 0.45) {
-            if (!tracker.lipPressSince) tracker.lipPressSince = nowMs;
-            if (nowMs - tracker.lipPressSince > 320) {
-              detectedText = "فشردن لب‌ها • احتمال پنهان‌کاری یا دروغ";
-              tracker.lipPressSince = 0;
-            }
-          } else {
-            tracker.lipPressSince = 0;
-          }
-        }
-
-        // ۳) پوزخند یا لبخند نامتقارن
-        if (!detectedText) {
-          const smileAsym = Math.abs(getScore(bs, "mouthSmileLeft") - getScore(bs, "mouthSmileRight"));
-          const sneer = Math.max(getScore(bs, "noseSneerLeft"), getScore(bs, "noseSneerRight"));
-          if (smileAsym > 0.28 + factor * 0.35 || sneer > 0.44 + factor * 0.4) {
-            detectedText = "لبخند نامتقارن / پوزخند • احتمال دروغ";
-          }
-        }
-
-        // ۴) فرار ناگهانی نگاه
-        if (!detectedText) {
-          const gazeShift = Math.max(
-            getScore(bs, "eyeLookOutLeft"),
-            getScore(bs, "eyeLookOutRight"),
-            getScore(bs, "eyeLookUpLeft"),
-            getScore(bs, "eyeLookUpRight")
-          );
-          if (gazeShift > 0.56 + factor * 0.35) {
-            if (!tracker.gazeAwaySince) tracker.gazeAwaySince = nowMs;
-            if (nowMs - tracker.gazeAwaySince > 420) {
-              detectedText = "فرار ناگهانی نگاه • احتمال تردید یا دروغ";
-              tracker.gazeAwaySince = 0;
-            }
-          } else {
-            tracker.gazeAwaySince = 0;
-          }
-        }
-
-        // ۵) انقباض ابروها
-        if (!detectedText) {
-          const browTension = Math.max(
-            (getScore(bs, "browDownLeft") + getScore(bs, "browDownRight")) / 2,
-            getScore(bs, "browInnerUp")
-          );
-          if (browTension > 0.47 + factor * 0.4) {
-            if (!tracker.browTenseSince) tracker.browTenseSince = nowMs;
-            if (nowMs - tracker.browTenseSince > 420) {
-              detectedText = "انقباض ابروها • احتمال استرس یا دروغ";
-              tracker.browTenseSince = 0;
-            }
-          } else {
-            tracker.browTenseSince = 0;
-          }
-        }
-
-        // ۶) تغییر ناگهانی زاویه سر
-        const nose = lm[1];
-        if (!detectedText && tracker.prevNose) {
-          const dist = Math.hypot(nose.x - tracker.prevNose.x, nose.y - tracker.prevNose.y);
-          if (dist > 0.048 + factor * 0.04) {
-            detectedText = "چرخش ناگهانی سر • واکنش تدافعی یا دروغ";
-          }
-        }
-        tracker.prevNose = { x: nose.x, y: nose.y };
-      }
-
-      if (detectedText) {
-        tracker.lieCount += 1;
-        tracker.activeAlert = {
-          text: detectedText,
-          startMs: nowMs,
-          untilMs: nowMs + ALERT_DURATION_MS
-        };
-        tracker.cooldownUntilMs = nowMs + ALERT_DURATION_MS + COOLDOWN_AFTER_ALERT_MS;
-
-        // به‌روزرسانی لیست پایین صفحه
-        const counterLabel = getCounterLabel(tracker.lieCount);
-        totalCountBadge.textContent = counterLabel;
-        totalCountBadge.style.color = "var(--accent)";
-        addLogEntry(videoTimeSec, tracker.lieCount, detectedText);
-
-        return {
-          isAlert: true,
-          alertText: detectedText,
-          alertProgress: 1,
-          lieCount: tracker.lieCount
-        };
-      }
-
-      return {
-        isAlert: false,
-        alertText: null,
-        alertProgress: 0,
-        lieCount: tracker.lieCount
-      };
+        srcVideo.addEventListener("seeked", onSeeked);
+        srcVideo.currentTime = timeSec;
+      });
     }
 
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${toPersianDigits(String(m).padStart(2, "0"))}:${toPersianDigits(String(s).padStart(2, "0"))}`;
-    }
+    // ۳. مرحله ۱: استخراج دقیق سری زمانی FACS + زاویه سه‌بعدی (بی‌صدا)
+    async function runFeatureExtractionPass() {
+      mode = "scanning";
+      abortFlag = false;
+      fitCanvases();
 
-    function addLogEntry(sec, num, text) {
-      if (eventLog.firstElementChild && !eventLog.firstElementChild.classList.contains("log-item")) {
-        eventLog.innerHTML = "";
-      }
-      const div = document.createElement("div");
-      div.className = "log-item";
-      div.innerHTML = `<span><strong>${getCounterLabel(num)}:</strong> ${text}</span><span>${formatTime(sec)}</span>`;
-      eventLog.prepend(div);
-    }
+      const frames = [];
+      const boxes = [];
+      let faceDetectedFrames = 0;
+      let totalFrames = 0;
 
-    // ۴. رسم گرافیک تمیز روی ویدیو
-    function drawRoundedRect(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-    }
+      setStatus("مرحله ۱ از ۲: استخراج داده‌های FACS و خط پایه...", "busy");
+      setProgress("مرحله ۱: اسکن فریم‌ها (بی‌صدا)...", 0, true);
+      eventLog.innerHTML = '<div style="opacity:0.65;">در حال استخراج داده‌های عضلات چهره...</div>';
 
-    function drawFittedText(text, x, y, maxW, baseSize, weight = "700", align = "center") {
-      let size = baseSize;
-      ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
-      while (ctx.measureText(text).width > maxW && size > 10) {
-        size -= 1;
-        ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
-      }
-      ctx.textAlign = align;
-      ctx.textBaseline = "middle";
-      ctx.direction = "rtl";
-      ctx.fillText(text, x, y);
-    }
+      srcVideo.muted = true;
+      srcVideo.playbackRate = 1.25;
+      await seekVideoTo(0);
 
-    function drawBottomHud(W, H, state, timeSec) {
-      const unit = Math.min(W, H) / 720;
-      const disclaimer = disclaimerInput.value.trim();
-      const disclaimerH = disclaimer ? Math.max(28, Math.round(H * 0.048)) : 0;
-      const statusH = Math.max(42, Math.round(H * 0.068));
-      const marginX = Math.round(14 * unit);
-      const gapY = Math.round(8 * unit);
-      const pulse = 0.6 + 0.4 * Math.sin(timeSec * 9);
-
-      // ۱) نوار ثابت سلب مسئولیت (پایین‌ترین بخش ویدیو)
-      if (disclaimer) {
-        ctx.save();
-        ctx.fillStyle = "rgba(12, 14, 18, 0.88)";
-        ctx.fillRect(0, H - disclaimerH, W, disclaimerH);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-        ctx.fillRect(0, H - disclaimerH, W, 1);
-        ctx.fillStyle = "#d8dee9";
-        const discFont = Math.max(11, Math.round(Math.min(W, H) * 0.023));
-        drawFittedText(disclaimer, W / 2, H - disclaimerH / 2, W - 24, discFont, "500", "center");
-        ctx.restore();
-      }
-
-      // ۲) باکس وضعیت و توضیح یک‌خطی (دقیقاً بالای جمله سلب مسئولیت)
-      ctx.save();
-      const boxY = H - disclaimerH - statusH - gapY;
-      let boxW, boxX, displayText, bgColor, borderColor, dotColor, textColor;
-
-      if (state.isAlert && state.alertText) {
-        // حالت هشدار قرمز ۳ ثانیه‌ای با توضیح یک‌خطی
-        displayText = state.alertText;
-        boxW = Math.min(W - marginX * 2, Math.round(620 * unit));
-        boxX = (W - boxW) / 2;
-        bgColor = "rgba(153, 27, 27, 0.94)";
-        borderColor = "rgba(252, 165, 165, 0.9)";
-        dotColor = `rgba(255, 255, 255, ${pulse})`;
-        textColor = "#ffffff";
-      } else if (state.lieCount === 0) {
-        // حالت ابتدایی: صداقت کامل
-        displayText = "صداقت کامل";
-        boxW = Math.min(W - marginX * 2, Math.round(250 * unit));
-        boxX = (W - boxW) / 2;
-        bgColor = "rgba(18, 22, 28, 0.88)";
-        borderColor = "rgba(46, 204, 113, 0.65)";
-        dotColor = "#2ecc71";
-        textColor = "#ecfdf5";
-      } else {
-        // حالت شمارنده: یک دروغ، ۲ دروغ، ...
-        displayText = getCounterLabel(state.lieCount);
-        boxW = Math.min(W - marginX * 2, Math.round(250 * unit));
-        boxX = (W - boxW) / 2;
-        bgColor = "rgba(28, 16, 18, 0.90)";
-        borderColor = "rgba(239, 68, 68, 0.85)";
-        dotColor = "#ef4444";
-        textColor = "#fee2e2";
-      }
-
-      const radius = Math.round(12 * unit);
-      drawRoundedRect(boxX, boxY, boxW, statusH, radius);
-      ctx.fillStyle = bgColor;
-      ctx.fill();
-      ctx.strokeStyle = borderColor;
-      ctx.lineWidth = Math.max(1.5, 2 * unit);
-      ctx.stroke();
-
-      // خط تایمر ۳ ثانیه‌ای پایین کادر قرمز
-      if (state.isAlert && state.alertProgress > 0) {
-        const barPad = Math.round(10 * unit);
-        const barMaxW = boxW - barPad * 2;
-        const barW = Math.max(0, barMaxW * state.alertProgress);
-        const barH = Math.max(2.5, 3.5 * unit);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-        ctx.fillRect(boxX + barPad, boxY + statusH - barH - 2, barMaxW, barH);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(boxX + barPad + (barMaxW - barW), boxY + statusH - barH - 2, barW, barH);
-      }
-
-      // نقطه وضعیت + متن وسط‌چین تمیز
-      const baseFont = Math.max(14, Math.round(20 * unit));
-      ctx.font = `700 ${baseFont}px Vazirmatn, Tahoma, sans-serif`;
-      const measuredW = Math.min(ctx.measureText(displayText).width, boxW - 44 * unit);
-      const dotR = Math.max(4, 5.5 * unit);
-      const dotGap = 10 * unit;
-      const totalContentW = measuredW + dotR * 2 + dotGap;
-      const rightStart = boxX + (boxW + totalContentW) / 2;
-
-      ctx.beginPath();
-      ctx.arc(rightStart - dotR, boxY + statusH / 2, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = dotColor;
-      ctx.fill();
-
-      ctx.fillStyle = textColor;
-      drawFittedText(
-        displayText,
-        rightStart - dotR * 2 - dotGap,
-        boxY + statusH / 2,
-        boxW - 44 * unit,
-        baseFont,
-        "700",
-        "right"
-      );
-
-      ctx.restore();
-    }
-
-    function drawOverlay(result, state, W, H, timeSec) {
-      const unit = Math.min(W, H) / 720;
-      const disclaimerH = disclaimerInput.value.trim() ? Math.max(28, Math.round(H * 0.048)) : 0;
-      const pulse = 0.65 + 0.35 * Math.sin(timeSec * 8);
-
-      // حاشیه قرمز ظریف دور کادر ویدیو حین هشدار ۳ ثانیه‌ای
-      if (state.isAlert && showRedBorderEl.checked) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(229, 57, 53, ${0.45 + 0.4 * pulse})`;
-        ctx.lineWidth = Math.max(4, 7 * unit);
-        ctx.strokeRect(
-          ctx.lineWidth / 2,
-          ctx.lineWidth / 2,
-          W - ctx.lineWidth,
-          H - disclaimerH - ctx.lineWidth
-        );
-        ctx.restore();
-      }
-
-      // کادر مینیمال گوشه‌دار دور چهره
-      if (showFaceBoxEl.checked && result.faceLandmarks?.length > 0) {
-        const lm = result.faceLandmarks[0];
-        let minX = 1, maxX = 0, minY = 1, maxY = 0;
-        for (const p of lm) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.y > maxY) maxY = p.y;
-        }
-        const padX = (maxX - minX) * 0.14;
-        const padY = (maxY - minY) * 0.16;
-        const x = Math.max(8, (minX - padX) * W);
-        const y = Math.max(8, (minY - padY) * H);
-        const w = Math.min(W - 16, (maxX - minX + padX * 2) * W);
-        const h = Math.min(H - disclaimerH - 16, (maxY - minY + padY * 2) * H);
-        const corner = Math.max(12, Math.min(w, h) * 0.16);
-
-        ctx.save();
-        ctx.strokeStyle = state.isAlert ? "#ef4444" : "rgba(226, 232, 240, 0.72)";
-        ctx.lineWidth = Math.max(2, 3 * unit);
-        ctx.beginPath();
-        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
-        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
-        ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
-        ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // نوار وضعیت پایین + نوار سلب مسئولیت
-      drawBottomHud(W, H, state, timeSec);
-    }
-
-    // ۵. حلقه پردازش فریم‌ها
-    function processFrame() {
-      if (!isRunning) return;
-
-      if (srcVideo.ended || srcVideo.paused) {
-        if (srcVideo.ended) stopSession(true);
-        return;
-      }
-
-      const W = outCanvas.width;
-      const H = outCanvas.height;
-      ctx.drawImage(srcVideo, 0, 0, W, H);
-
-      const rawTs = Math.round(srcVideo.currentTime * 1000);
-      const ts = rawTs <= lastTimestampMs ? lastTimestampMs + 1 : rawTs;
-      lastTimestampMs = ts;
-
-      let result = { faceLandmarks: [], faceBlendshapes: [] };
-      if (faceLandmarker) {
-        try {
-          result = faceLandmarker.detectForVideo(srcVideo, ts);
-        } catch (e) {
-          console.warn("Frame skipped:", e);
-        }
-      }
-
-      const state = analyzeBehavior(result, srcVideo.currentTime);
-      drawOverlay(result, state, W, H, srcVideo.currentTime);
-
-      if (srcVideo.duration > 0) {
-        const pct = Math.min(100, (srcVideo.currentTime / srcVideo.duration) * 100);
-        progressFill.style.width = `${pct}%`;
-      }
-
-      rafId = requestAnimationFrame(processFrame);
-    }
-
-    // ۶. صدا و ضبط ویدیوی نهایی
-    function setupAudioPipeline() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-        mediaSourceNode = audioCtx.createMediaElementSource(srcVideo);
-        audioDestNode = audioCtx.createMediaStreamDestination();
-        speakerGainNode = audioCtx.createGain();
-        mediaSourceNode.connect(audioDestNode);
-        mediaSourceNode.connect(speakerGainNode);
-        speakerGainNode.connect(audioCtx.destination);
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      speakerGainNode.gain.value = mutePreviewEl.checked ? 0 : 1;
-    }
-
-    function pickBestMimeType() {
-      const candidates = [
-        "video/mp4;codecs=avc1,mp4a.40.2",
-        "video/mp4",
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm"
-      ];
-      for (const m of candidates) {
-        if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
-      }
-      return "";
-    }
-
-    async function startSession(record) {
-      if (!faceLandmarker || !srcVideo.src) return;
-      stopSession(false);
-      fitCanvasToVideo();
-      resetTracker();
-
-      isRunning = true;
-      isRecording = record;
-      lastTimestampMs = -1;
-      downloadLink.style.display = "none";
-      progressBar.style.display = "block";
-      progressFill.style.width = "0%";
-      btnPreview.disabled = true;
-      btnRecord.disabled = true;
-      btnStop.style.display = "block";
-
-      try {
-        setupAudioPipeline();
-      } catch (e) {
-        console.warn("Audio pipeline fallback:", e);
-      }
-
-      srcVideo.currentTime = 0;
-      await srcVideo.play();
-
-      if (record) {
-        setStatus("در حال تحلیل و ضبط خروجی...", "busy");
-        recordedChunks = [];
-        const canvasStream = outCanvas.captureStream(30);
-        const tracks = [...canvasStream.getVideoTracks()];
-        if (audioDestNode) {
-          tracks.push(...audioDestNode.stream.getAudioTracks());
-        }
-        const combinedStream = new MediaStream(tracks);
-        const mimeType = pickBestMimeType();
-        const opts = mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : { videoBitsPerSecond: 4500000 };
-
-        mediaRecorder = new MediaRecorder(combinedStream, opts);
-        mediaRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
-        };
-        mediaRecorder.onstop = () => {
-          const finalMime = mediaRecorder.mimeType || mimeType || "video/webm";
-          const ext = finalMime.includes("mp4") ? "mp4" : "webm";
-          const blob = new Blob(recordedChunks, { type: finalMime });
-          if (outputUrl) URL.revokeObjectURL(outputUrl);
-          outputUrl = URL.createObjectURL(blob);
-
-          downloadLink.href = outputUrl;
-          downloadLink.download = `news-lie-check-${Date.now()}.${ext}`;
-          downloadLink.textContent = `ذخیره ویدیوی خروجی (.${ext.toUpperCase()})`;
-          downloadLink.style.display = "block";
-          downloadLink.click();
-          setStatus("ویدیو آماده و ذخیره شد", "ready");
-        };
-        mediaRecorder.start(250);
-      } else {
-        setStatus("در حال پیش‌نمایش زنده...", "busy");
-      }
-
-      rafId = requestAnimationFrame(processFrame);
-    }
-
-    function stopSession(saveIfRecording) {
-      isRunning = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (!srcVideo.paused) srcVideo.pause();
-
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        if (!saveIfRecording) mediaRecorder.onstop = null;
-        mediaRecorder.stop();
-      } else if (faceLandmarker) {
-        setStatus("مدل آماده است (آفلاین)", "ready");
-      }
-
-      isRecording = false;
-      btnStop.style.display = "none";
-      if (srcVideo.src && faceLandmarker) enableButtons();
-    }
-
-    btnPreview.addEventListener("click", () => startSession(false));
-    btnRecord.addEventListener("click", () => startSession(true));
-    btnStop.addEventListener("click", () => stopSession(isRecording));
-  </script>
-</body>
-</html>
+      let lastSampleSec = 
