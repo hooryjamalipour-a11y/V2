@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تحلیلگر علمی زبان بدن | FACS + Baseline</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <title>تحلیلگر علمی زبان بدن | آفلاین (FACS + Baseline)</title>
+  <!-- بارگذاری غیرمسدودکننده فونت تا صفحه در حالت آفلاین هم فوری باز شود -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" media="print" onload="this.media='all'" />
   <style>
     :root {
       --bg: #111317;
@@ -72,6 +72,44 @@
     .status-pill.busy { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
     .status-pill.error { color: var(--accent); border-color: rgba(229, 57, 53, 0.45); }
 
+    /* بخش نوار دانلود و کش آفلاین مدل */
+    .model-loader {
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .model-loader-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .btn-mini {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .btn-mini.retry {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
     .stage-wrap {
       position: relative;
       width: 100%;
@@ -122,10 +160,11 @@
       height: 100%;
       width: 0%;
       background: var(--accent);
-      transition: width 0.1s linear;
+      transition: width 0.12s linear;
     }
 
     .progress-fill.scan { background: var(--warn); }
+    .progress-fill.ok { background: var(--ok); }
 
     .controls-grid {
       display: grid;
@@ -268,6 +307,16 @@
       color: var(--muted);
     }
 
+    .cache-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     /* حفظ دیکودر سخت‌افزاری کروم اندروید بدون لگ */
     #srcVideo {
       position: fixed;
@@ -283,9 +332,25 @@
 </head>
 <body>
   <div class="app">
-    <div class="card header">
-      <h1>تحلیلگر علمی زبان بدن (FACS + Baseline)</h1>
-      <span id="modelStatus" class="status-pill busy">در حال بارگذاری مدل...</span>
+    <div class="card">
+      <div class="header">
+        <h1>تحلیلگر علمی زبان بدن (FACS + Baseline)</h1>
+        <span id="modelStatus" class="status-pill busy">بررسی کش آفلاین...</span>
+      </div>
+
+      <div id="modelLoader" class="model-loader">
+        <div class="model-loader-top">
+          <span id="modelLoadText">در حال بررسی حافظه آفلاین مرورگر...</span>
+          <span id="modelLoadPct">۰٪</span>
+        </div>
+        <div class="progress-bar">
+          <div id="modelProgressFill" class="progress-fill scan"></div>
+        </div>
+        <div id="retryWrap" style="display:none; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+          <span id="retryHint" style="font-size:0.74rem; color:#fca5a5;">فایل‌های قبلی ذخیره شده‌اند؛ با زدن تلاش مجدد از ادامه دانلود می‌شود.</span>
+          <button id="btnRetryModel" class="btn-mini retry">تلاش مجدد</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -372,17 +437,27 @@
         <div style="opacity:0.65;">هنوز تحلیلی انجام نشده است.</div>
       </div>
     </div>
+
+    <div class="card cache-footer">
+      <span id="cacheInfoText">وضعیت حافظه آفلاین: در حال بررسی...</span>
+      <button id="btnClearCache" class="btn-mini">پاک کردن کش مدل</button>
+    </div>
   </div>
 
   <video id="srcVideo" playsinline webkit-playsinline preload="auto"></video>
 
-  <script type="module">
-    import {
-      FaceLandmarker,
-      FilesetResolver
-    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
+  <script>
     const modelStatus = document.getElementById("modelStatus");
+    const modelLoader = document.getElementById("modelLoader");
+    const modelLoadText = document.getElementById("modelLoadText");
+    const modelLoadPct = document.getElementById("modelLoadPct");
+    const modelProgressFill = document.getElementById("modelProgressFill");
+    const retryWrap = document.getElementById("retryWrap");
+    const retryHint = document.getElementById("retryHint");
+    const btnRetryModel = document.getElementById("btnRetryModel");
+    const cacheInfoText = document.getElementById("cacheInfoText");
+    const btnClearCache = document.getElementById("btnClearCache");
+
     const videoInput = document.getElementById("videoInput");
     const srcVideo = document.getElementById("srcVideo");
     const outCanvas = document.getElementById("outCanvas");
@@ -410,34 +485,33 @@
     const eventLog = document.getElementById("eventLog");
     const totalCountBadge = document.getElementById("totalCountBadge");
 
-    // بوم میانی برای تشخیص دقیق چهره حتی در نماهای باز تریبون و زوایای سه‌رخ
     const detectCanvas = document.createElement("canvas");
     const detectCtx = detectCanvas.getContext("2d", { alpha: false });
 
-    const ALERT_DURATION_SEC = 3.0; // دقیقاً ۳ ثانیه نمایش توضیح قرمز
-    const COOLDOWN_AFTER_ALERT_SEC = 2.0; // ۲ ثانیه نمایش شمارنده جدید قبل از هشدار بعدی
-    const SCAN_INTERVAL_SEC = 0.065; // ~۱۵ فریم بر ثانیه برای شکار ریزحالات (Micro-expressions)
+    const CACHE_NAME = "facs-offline-assets-v1";
+    const STALL_TIMEOUT_MS = 25000; // فقط اگر ۲۵ ثانیه هیچ دیتایی نرسد متوقف می‌شود
+    const ALERT_DURATION_SEC = 3.0;
+    const COOLDOWN_AFTER_ALERT_SEC = 2.0;
+    const SCAN_INTERVAL_SEC = 0.065;
 
     let faceLandmarker = null;
     let monotonicTsMs = 0;
-    let mode = "idle"; // idle | scanning | exporting | previewing
+    let mode = "idle";
     let abortFlag = false;
     let rafId = null;
     let vfcId = null;
     let videoUrl = null;
     let outputUrl = null;
 
-    // کش داده خام اسکن مرحله ۱ (برای تحلیل مجدد آنی بدون اسکن دوباره)
     let rawScan = {
       valid: false,
       duration: 0,
-      frames: [], // آرایه کامل ویژگی‌های FACS و زاویه سه‌بعدی در هر فریم
-      boxes: [], // [{ t, box }]
+      frames: [],
+      boxes: [],
       faceDetectedFrames: 0,
       totalFrames: 0
     };
 
-    // نتیجه تحلیل علمی
     let analysisResult = {
       alerts: [],
       baselineBpm: 0
@@ -451,6 +525,10 @@
 
     function toPersianDigits(num) {
       return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+    }
+
+    function formatMB(bytes) {
+      return toPersianDigits((bytes / (1024 * 1024)).toFixed(1));
     }
 
     function getCounterLabel(count) {
@@ -470,6 +548,15 @@
       modelStatus.className = "status-pill " + type;
     }
 
+    function setModelProgress(text, pct, isOk = false) {
+      modelLoader.style.display = "flex";
+      modelLoadText.textContent = text;
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      modelLoadPct.textContent = `${toPersianDigits(clamped)}٪`;
+      modelProgressFill.style.width = `${clamped}%`;
+      modelProgressFill.className = isOk ? "progress-fill ok" : "progress-fill scan";
+    }
+
     function setProgress(label, pct, isScan = false) {
       progressWrap.style.display = "block";
       phaseLabel.textContent = label;
@@ -486,7 +573,6 @@
     }
     updateSensLabel();
 
-    // بازمحاسبه آنی موتور علمی هنگام تغییر حساسیت یا حالت ویدیو (در ۵ میلی‌ثانیه!)
     function recomputeIfCached() {
       if (rawScan.valid && mode === "idle") {
         runScientificAnalysisEngine();
@@ -500,43 +586,326 @@
 
     contextModeEl.addEventListener("change", recomputeIfCached);
 
-    // ۱. بارگذاری مدل MediaPipe با پشتیبانی سه‌رخ و زوایای سخنرانی
-    async function initModel() {
-      const wasmUrl = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
-      const modelUrl = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-      const commonOpts = {
-        outputFaceBlendshapes: true,
-        runningMode: "VIDEO",
-        numFaces: 1,
-        minFaceDetectionConfidence: 0.20,
-        minFacePresenceConfidence: 0.20,
-        minTrackingConfidence: 0.20
-      };
+    // =========================================================================
+    // ۱. سیستم کش دائمی آفلاین (Cache API) + دانلود جریانی با نوار درصد و میرور
+    // =========================================================================
 
+    function detectWasmSimd() {
       try {
-        const vision = await FilesetResolver.forVisionTasks(wasmUrl);
-        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-          ...commonOpts,
-          baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" }
-        });
-        setStatus("موتور علمی FACS آماده است", "ready");
-        if (srcVideo.readyState >= 1) enableButtons();
-      } catch (err) {
-        try {
-          const vision = await FilesetResolver.forVisionTasks(wasmUrl);
-          faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            ...commonOpts,
-            baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" }
-          });
-          setStatus("موتور آماده است (CPU)", "ready");
-          if (srcVideo.readyState >= 1) enableButtons();
-        } catch (err2) {
-          setStatus("خطا در بارگذاری مدل (فیلترشکن را چک کن)", "error");
-        }
+        return WebAssembly.validate(
+          new Uint8Array([
+            0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
+            3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
+          ])
+        );
+      } catch (e) {
+        return false;
       }
     }
 
-    initModel();
+    async function fetchWithStallWatchdog(url, estimatedBytes, onChunkProgress) {
+      const controller = new AbortController();
+      let stallTimer = null;
+
+      const resetWatchdog = () => {
+        if (stallTimer) clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => controller.abort(), STALL_TIMEOUT_MS);
+      };
+
+      resetWatchdog();
+      try {
+        const res = await fetch(url, { mode: "cors", signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const contentLen = Number(res.headers.get("content-length")) || estimatedBytes;
+
+        if (!res.body || !res.body.getReader) {
+          const buf = await res.arrayBuffer();
+          clearTimeout(stallTimer);
+          onChunkProgress(buf.byteLength, buf.byteLength);
+          return new Uint8Array(buf);
+        }
+
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          resetWatchdog();
+          chunks.push(value);
+          received += value.byteLength;
+          onChunkProgress(received, Math.max(contentLen, received));
+        }
+
+        clearTimeout(stallTimer);
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const c of chunks) {
+          merged.set(c, offset);
+          offset += c.byteLength;
+        }
+        return merged;
+      } catch (err) {
+        clearTimeout(stallTimer);
+        throw err;
+      }
+    }
+
+    async function loadAssetWithPermanentCache(asset, index, totalCount) {
+      const cacheKey = `https://offline-cache.local/${asset.id}`;
+      let cache = null;
+
+      if ("caches" in window) {
+        try {
+          cache = await caches.open(CACHE_NAME);
+          const cachedRes = await cache.match(cacheKey);
+          if (cachedRes) {
+            const buf = await cachedRes.arrayBuffer();
+            if (buf.byteLength > 1000) {
+              return { buffer: buf, fromCache: true };
+            }
+          }
+        } catch (e) {
+          console.warn("Cache read warning:", e);
+        }
+      }
+
+      // دانلود از سرور اصلی و در صورت خطا/تایم‌اوت تلاش روی سرور جایگزین
+      let lastErr = null;
+      for (let u = 0; u < asset.urls.length; u++) {
+        const url = asset.urls[u];
+        const mirrorTag = u > 0 ? " (سرور جایگزین)" : "";
+        try {
+          const bytes = await fetchWithStallWatchdog(url, asset.estimatedBytes, (loaded, total) => {
+            const fileFrac = Math.min(1, loaded / Math.max(1, total));
+            const overallPct = ((index + fileFrac) / totalCount) * 95;
+            setModelProgress(
+              `دانلود ${toPersianDigits(index + 1)} از ${toPersianDigits(totalCount)}: ${asset.label}${mirrorTag} (${formatMB(loaded)} از ${formatMB(total)} مگابایت)`,
+              overallPct
+            );
+          });
+
+          // ذخیره دائمی در Cache API
+          if (cache) {
+            try {
+              const blob = new Blob([bytes], { type: asset.mime });
+              await cache.put(
+                cacheKey,
+                new Response(blob, {
+                  status: 200,
+                  headers: { "Content-Type": asset.mime }
+                })
+              );
+            } catch (ce) {
+              console.warn("Cache write warning:", ce);
+            }
+          }
+          return { buffer: bytes.buffer, fromCache: false };
+        } catch (err) {
+          lastErr = err;
+          console.warn(`Asset download failed (${url}):`, err);
+        }
+      }
+
+      throw lastErr || new Error("خطا در دانلود فایل مدل");
+    }
+
+    async function updateCacheFooterStatus() {
+      if (!("caches" in window)) {
+        cacheInfoText.textContent = "مرورگر از Cache API پشتیبانی نمی‌کند.";
+        return;
+      }
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const keys = await cache.keys();
+        if (keys.length >= 4) {
+          let totalBytes = 0;
+          for (const req of keys) {
+            const r = await cache.match(req);
+            if (r) {
+              const b = await r.clone().arrayBuffer();
+              totalBytes += b.byteLength;
+            }
+          }
+          cacheInfoText.textContent = `کش آفلاین فعال است (${formatMB(totalBytes)} مگابایت ذخیره دائمی روی گوشی)`;
+        } else if (keys.length > 0) {
+          cacheInfoText.textContent = `کش ناقص (${toPersianDigits(keys.length)} از ۴ فایل ذخیره شده)`;
+        } else {
+          cacheInfoText.textContent = "کش آفلاین هنوز ذخیره نشده است.";
+        }
+      } catch (e) {
+        cacheInfoText.textContent = "وضعیت کش نامشخص است.";
+      }
+    }
+
+    async function initModelOfflineFirst() {
+      retryWrap.style.display = "none";
+      setStatus("در حال آماده‌سازی مدل...", "busy");
+
+      // درخواست حافظه دائمی از مرورگر تا اندروید کش را پاک نکند
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+
+      const hasSimd = detectWasmSimd();
+      const wasmJsName = hasSimd ? "vision_wasm_internal.js" : "vision_wasm_nosimd_internal.js";
+      const wasmBinName = hasSimd ? "vision_wasm_internal.wasm" : "vision_wasm_nosimd_internal.wasm";
+
+      const assets = [
+        {
+          id: "vision_bundle_0_10_14.mjs",
+          label: "اسکریپت MediaPipe",
+          mime: "text/javascript",
+          estimatedBytes: 280000,
+          urls: [
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs",
+            "https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+          ]
+        },
+        {
+          id: `0_10_14_${wasmJsName}`,
+          label: "بارگذار WASM",
+          mime: "text/javascript",
+          estimatedBytes: 240000,
+          urls: [
+            `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/${wasmJsName}`,
+            `https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm/${wasmJsName}`
+          ]
+        },
+        {
+          id: `0_10_14_${wasmBinName}`,
+          label: "موتور WASM",
+          mime: "application/wasm",
+          estimatedBytes: 5200000,
+          urls: [
+            `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/${wasmBinName}`,
+            `https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm/${wasmBinName}`
+          ]
+        },
+        {
+          id: "face_landmarker_v1.task",
+          label: "مدل تشخیص چهره FACS",
+          mime: "application/octet-stream",
+          estimatedBytes: 3800000,
+          urls: [
+            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+          ]
+        }
+      ];
+
+      try {
+        const loaded = {};
+        let allFromCache = true;
+
+        for (let i = 0; i < assets.length; i++) {
+          const asset = assets[i];
+          setModelProgress(
+            `بررسی ${toPersianDigits(i + 1)} از ${toPersianDigits(assets.length)}: ${asset.label}...`,
+            (i / assets.length) * 95
+          );
+          const res = await loadAssetWithPermanentCache(asset, i, assets.length);
+          loaded[asset.id] = res.buffer;
+          if (!res.fromCache) allFromCache = false;
+        }
+
+        setModelProgress("در حال راه‌اندازی موتور علمی چهره...", 97);
+
+        // ساخت Blob URL آفلاین برای JS و WASM
+        const bundleUrl = URL.createObjectURL(
+          new Blob([loaded[assets[0].id]], { type: "text/javascript" })
+        );
+        const wasmLoaderUrl = URL.createObjectURL(
+          new Blob([loaded[assets[1].id]], { type: "text/javascript" })
+        );
+        const wasmBinaryUrl = URL.createObjectURL(
+          new Blob([loaded[assets[2].id]], { type: "application/wasm" })
+        );
+        const modelRawBuf = loaded[assets[3].id];
+
+        const mpModule = await import(bundleUrl);
+        const FaceLandmarker = mpModule.FaceLandmarker;
+
+        const offlineFileset = {
+          wasmLoaderPath: wasmLoaderUrl,
+          wasmBinaryPath: wasmBinaryUrl
+        };
+
+        const commonOpts = {
+          outputFaceBlendshapes: true,
+          runningMode: "VIDEO",
+          numFaces: 1,
+          minFaceDetectionConfidence: 0.20,
+          minFacePresenceConfidence: 0.20,
+          minTrackingConfidence: 0.20
+        };
+
+        // ابتدا تلاش با GPU و در صورت خطا کپی جدید بافر برای CPU
+        try {
+          faceLandmarker = await FaceLandmarker.createFromOptions(offlineFileset, {
+            ...commonOpts,
+            baseOptions: {
+              modelAssetBuffer: new Uint8Array(modelRawBuf.slice(0)),
+              delegate: "GPU"
+            }
+          });
+        } catch (gpuErr) {
+          console.warn("GPU delegate failed, switching to CPU:", gpuErr);
+          faceLandmarker = await FaceLandmarker.createFromOptions(offlineFileset, {
+            ...commonOpts,
+            baseOptions: {
+              modelAssetBuffer: new Uint8Array(modelRawBuf.slice(0)),
+              delegate: "CPU"
+            }
+          });
+        }
+
+        setModelProgress(
+          allFromCache
+            ? "از کش دائمی آفلاین بارگذاری شد (بدون مصرف اینترنت)"
+            : "دانلود شد و برای همیشه در حافظه آفلاین ذخیره گردید",
+          100,
+          true
+        );
+        setStatus("آماده (آفلاین فعال)", "ready");
+        updateCacheFooterStatus();
+
+        // جمع‌کردن نوار لودینگ بعد از ۲.۵ ثانیه برای تمیزی صفحه
+        setTimeout(() => {
+          if (faceLandmarker) modelLoader.style.display = "none";
+        }, 2500);
+
+        if (srcVideo.readyState >= 1) enableButtons();
+      } catch (err) {
+        console.error("Model init error:", err);
+        setStatus("خطا در دانلود مدل", "error");
+        retryHint.textContent = "اتصال قطع شد یا فیلترشکن کند است. فایل‌های دانلودشده ذخیره مانده‌اند؛ سرور VPN را عوض کن و «تلاش مجدد» را بزن.";
+        retryWrap.style.display = "flex";
+        updateCacheFooterStatus();
+      }
+    }
+
+    btnRetryModel.addEventListener("click", () => {
+      initModelOfflineFirst();
+    });
+
+    btnClearCache.addEventListener("click", async () => {
+      if (!("caches" in window)) return;
+      if (!confirm("کش آفلاین مدل پاک شود و دوباره دانلود شود؟")) return;
+      await caches.delete(CACHE_NAME);
+      faceLandmarker = null;
+      btnPreview.disabled = true;
+      btnRecord.disabled = true;
+      updateCacheFooterStatus();
+      initModelOfflineFirst();
+    });
+
+    initModelOfflineFirst();
+
+    // =========================================================================
+    // ۲. آماده‌سازی ویدیو و بوم‌ها
+    // =========================================================================
 
     function enableButtons() {
       btnPreview.disabled = false;
@@ -551,7 +920,6 @@
       outCanvas.width = Math.max(2, Math.round((vw * outScale) / 2) * 2);
       outCanvas.height = Math.max(2, Math.round((vh * outScale) / 2) * 2);
 
-      // رزولوشن ۴۸۰ برای تشخیص دقیق چشم و لب حتی در نماهای باز سخنرانی
       const detScale = Math.min(1, 480 / Math.max(vw, vh));
       detectCanvas.width = Math.max(64, Math.round(vw * detScale));
       detectCanvas.height = Math.max(64, Math.round(vh * detScale));
@@ -577,7 +945,6 @@
 
     disclaimerInput.addEventListener("input", renderStaticPreview);
 
-    // ۲. انتخاب ویدیو از حافظه موبایل
     videoInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -625,7 +992,10 @@
       });
     }
 
+    // =========================================================================
     // ۳. مرحله ۱: استخراج دقیق سری زمانی FACS + زاویه سه‌بعدی (بی‌صدا)
+    // =========================================================================
+
     async function runFeatureExtractionPass() {
       mode = "scanning";
       abortFlag = false;
@@ -636,7 +1006,7 @@
       let faceDetectedFrames = 0;
       let totalFrames = 0;
 
-      setStatus("مرحله ۱ از ۲: استخراج داده‌های FACS و خط پایه...", "busy");
+      setStatus("مرحله ۱ از ۲: استخراج داده‌های FACS...", "busy");
       setProgress("مرحله ۱: اسکن فریم‌ها (بی‌صدا)...", 0, true);
       eventLog.innerHTML = '<div style="opacity:0.65;">در حال استخراج داده‌های عضلات چهره...</div>';
 
@@ -644,4 +1014,899 @@
       srcVideo.playbackRate = 1.25;
       await seekVideoTo(0);
 
-      let lastSampleSec = 
+      let lastSampleSec = -1;
+      await srcVideo.play();
+
+      return new Promise((resolve) => {
+        function scanStep() {
+          if (abortFlag) {
+            srcVideo.pause();
+            resolve(false);
+            return;
+          }
+
+          const t = srcVideo.currentTime;
+          const dur = srcVideo.duration || 1;
+
+          if (srcVideo.ended || t >= dur - 0.04) {
+            srcVideo.pause();
+            rawScan = {
+              valid: true,
+              duration: dur,
+              frames,
+              boxes,
+              faceDetectedFrames,
+              totalFrames
+            };
+            runScientificAnalysisEngine();
+            setProgress("مرحله ۱ و تحلیل علمی کامل شد", 100, true);
+            resolve(true);
+            return;
+          }
+
+          if (t - lastSampleSec >= SCAN_INTERVAL_SEC) {
+            lastSampleSec = t;
+            totalFrames += 1;
+
+            detectCtx.drawImage(srcVideo, 0, 0, detectCanvas.width, detectCanvas.height);
+            monotonicTsMs += Math.max(20, Math.round(SCAN_INTERVAL_SEC * 1000));
+
+            let result = { faceLandmarks: [], faceBlendshapes: [] };
+            try {
+              result = faceLandmarker.detectForVideo(detectCanvas, monotonicTsMs);
+            } catch (e) {
+              console.warn("Frame skipped:", e);
+            }
+
+            let normBox = null;
+
+            if (result.faceLandmarks?.length > 0 && result.faceBlendshapes?.length > 0) {
+              faceDetectedFrames += 1;
+              const lm = result.faceLandmarks[0];
+              const bs = {};
+              for (const c of result.faceBlendshapes[0].categories) {
+                bs[c.categoryName] = c.score;
+              }
+
+              let minX = 1, maxX = 0, minY = 1, maxY = 0;
+              for (const p of lm) {
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+              }
+              normBox = { minX, maxX, minY, maxY };
+
+              // تخمین Yaw (سه‌رخ) و Pitch (نگاه به متن تریبون)
+              const leftSpan = Math.abs(lm[1].x - lm[234].x);
+              const rightSpan = Math.abs(lm[454].x - lm[1].x);
+              const yaw = (leftSpan - rightSpan) / Math.max(0.01, leftSpan + rightSpan);
+
+              const topSpan = Math.max(0.005, lm[1].y - lm[10].y);
+              const botSpan = Math.max(0.005, lm[152].y - lm[1].y);
+              const pitch = (topSpan - botSpan) / (topSpan + botSpan);
+
+              // انتخاب چشم نزدیک‌تر به دوربین در زاویه سه‌رخ
+              const eyeRWidth = Math.hypot(lm[33].x - lm[133].x, lm[33].y - lm[133].y);
+              const eyeLWidth = Math.hypot(lm[362].x - lm[263].x, lm[362].y - lm[263].y);
+              const blinkL = bs.eyeBlinkLeft || 0;
+              const blinkR = bs.eyeBlinkRight || 0;
+              let blinkDominant;
+              if (eyeLWidth > eyeRWidth * 1.15) blinkDominant = blinkL;
+              else if (eyeRWidth > eyeLWidth * 1.15) blinkDominant = blinkR;
+              else blinkDominant = (blinkL + blinkR) / 2;
+
+              const au1 = bs.browInnerUp || 0;
+              const au4 = Math.max(bs.browDownLeft || 0, bs.browDownRight || 0);
+              const au1_4 = Math.sqrt(au1 * au4);
+              const au6 = ((bs.cheekSquintLeft || 0) + (bs.cheekSquintRight || 0)) / 2;
+              const au9 = Math.max(bs.noseSneerLeft || 0, bs.noseSneerRight || 0);
+              const au12L = bs.mouthSmileLeft || 0;
+              const au12R = bs.mouthSmileRight || 0;
+              const au12 = (au12L + au12R) / 2;
+              const au12Asym = Math.abs(au12L - au12R);
+              const au14Asym = Math.abs((bs.mouthDimplerLeft || 0) - (bs.mouthDimplerRight || 0));
+              const au15 = ((bs.mouthFrownLeft || 0) + (bs.mouthFrownRight || 0)) / 2;
+              const au20 = Math.max(bs.mouthStretchLeft || 0, bs.mouthStretchRight || 0);
+              const au23_24 = Math.max(
+                bs.mouthPressLeft || 0,
+                bs.mouthPressRight || 0,
+                bs.mouthRollLower || 0,
+                bs.mouthRollUpper || 0
+              );
+              const jawOpen = bs.jawOpen || 0;
+              const gazeHoriz = Math.max(
+                bs.eyeLookOutLeft || 0,
+                bs.eyeLookOutRight || 0,
+                bs.eyeLookInLeft || 0,
+                bs.eyeLookInRight || 0
+              );
+              const gazeUp = Math.max(bs.eyeLookUpLeft || 0, bs.eyeLookUpRight || 0);
+              const gazeDown = Math.max(bs.eyeLookDownLeft || 0, bs.eyeLookDownRight || 0);
+
+              frames.push({
+                t,
+                hasFace: true,
+                yaw,
+                pitch,
+                noseX: lm[1].x,
+                noseY: lm[1].y,
+                blinkDominant,
+                au1,
+                au4,
+                au1_4,
+                au6,
+                au9,
+                au12,
+                au12Asym,
+                au14Asym,
+                au15,
+                au20,
+                au23_24,
+                jawOpen,
+                gazeHoriz,
+                gazeUp,
+                gazeDown
+              });
+            } else {
+              frames.push({ t, hasFace: false });
+            }
+
+            boxes.push({ t, box: normBox });
+
+            const W = outCanvas.width;
+            const H = outCanvas.height;
+            ctx.drawImage(srcVideo, 0, 0, W, H);
+            drawOverlay(normBox, { isAlert: false, alertText: null, alertProgress: 0, lieCount: 0 }, W, H, t);
+
+            const facePct = totalFrames ? Math.round((faceDetectedFrames / totalFrames) * 100) : 0;
+            setProgress(
+              `مرحله ۱: استخراج FACS (تشخیص چهره: ${toPersianDigits(facePct)}٪)`,
+              (t / dur) * 100,
+              true
+            );
+          }
+
+          rafId = requestAnimationFrame(scanStep);
+        }
+
+        rafId = requestAnimationFrame(scanStep);
+      });
+    }
+
+    // =========================================================================
+    // ۴. موتور تحلیل علمی (کالیبراسیون خط پایه + Z-Score + خوشه‌بندی FACS)
+    // =========================================================================
+
+    function computeMedianAndMad(values, floor = 0.035) {
+      if (!values.length) return { med: 0, scale: floor };
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = sorted.length >> 1;
+      const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      const devs = sorted.map((v) => Math.abs(v - med)).sort((a, b) => a - b);
+      const mad = devs.length % 2 ? devs[mid] : (devs[mid - 1] + devs[mid]) / 2;
+      return { med, scale: Math.max(floor, mad * 1.4826) };
+    }
+
+    function runScientificAnalysisEngine() {
+      const isSpeechMode = contextModeEl.value === "speech";
+      const sens = Number(sensitivityEl.value);
+      const validFrames = rawScan.frames.filter((f) => f.hasFace);
+
+      if (validFrames.length < 10) {
+        analysisResult = { alerts: [], baselineBpm: 0 };
+        updateBaselineUi(0, 0);
+        renderLogList([]);
+        return;
+      }
+
+      const base = {
+        pitch: computeMedianAndMad(validFrames.map((f) => f.pitch), 0.06),
+        au1_4: computeMedianAndMad(validFrames.map((f) => f.au1_4), 0.055),
+        au23_24: computeMedianAndMad(validFrames.map((f) => f.au23_24), 0.065),
+        au20: computeMedianAndMad(validFrames.map((f) => f.au20), 0.055),
+        au9: computeMedianAndMad(validFrames.map((f) => f.au9), 0.065),
+        au14: computeMedianAndMad(validFrames.map((f) => f.au14Asym + f.au12Asym * 0.65), 0.065),
+        au15: computeMedianAndMad(validFrames.map((f) => f.au15), 0.06),
+        gaze: computeMedianAndMad(validFrames.map((f) => Math.max(f.gazeHoriz, f.gazeUp)), 0.08)
+      };
+
+      const zOf = (val, stat) => (val - stat.med) / stat.scale;
+
+      const blinks = [];
+      const cues = [];
+      let inBlink = false;
+      let blinkStart = 0;
+
+      for (let i = 0; i < validFrames.length; i++) {
+        const f = validFrames[i];
+        const readingNotes = isSpeechMode && (f.pitch - base.pitch.med > 0.14 || f.gazeDown > 0.58);
+
+        if (!readingNotes && f.blinkDominant > 0.48 && !inBlink) {
+          inBlink = true;
+          blinkStart = f.t;
+        } else if (inBlink && (f.blinkDominant < 0.28 || readingNotes)) {
+          inBlink = false;
+          const dur = f.t - blinkStart;
+          if (dur >= 0.06 && dur <= 0.36) {
+            blinks.push({ startT: blinkStart, endT: f.t, dur });
+          } else if (dur > 0.36 && dur <= 1.25 && !readingNotes) {
+            cues.push({
+              t: blinkStart + dur / 2,
+              channel: "eyeblock",
+              weight: dur > 0.52 ? 1.45 : 1.05,
+              label: "بستن طولانی پلک (Eye Block) • واکنش تدافعی یا دروغ",
+              code: `Eye Block (${toPersianDigits(dur.toFixed(1))}s)`
+            });
+          }
+        }
+      }
+
+      const observedDurationMin = Math.max(0.2, (validFrames[validFrames.length - 1].t - validFrames[0].t) / 60);
+      const baselineBpm = Math.max(8, Math.round(blinks.length / observedDurationMin));
+
+      for (let i = 0; i < blinks.length; i++) {
+        const b = blinks[i];
+        const prevGap = i > 0 ? b.startT - blinks[i - 1].endT : 0;
+
+        let burstCount = 1;
+        for (let j = i + 1; j < blinks.length && blinks[j].startT - b.startT <= 2.6; j++) {
+          burstCount++;
+        }
+        if (prevGap >= 3.2 && burstCount >= 3) {
+          cues.push({
+            t: b.startT + 0.8,
+            channel: "blink_rebound",
+            weight: 1.55,
+            label: "توقف و رگبار جبرانی پلک • افزایش بار ذهنی یا دروغ",
+            code: "Leal-Vrij Rebound"
+          });
+          i += burstCount - 1;
+          continue;
+        }
+
+        let windowCount = 1;
+        for (let j = i + 1; j < blinks.length && blinks[j].startT - b.startT <= 5.5; j++) {
+          windowCount++;
+        }
+        const localBpm = (windowCount / 5.5) * 60;
+        if (windowCount >= 4 && localBpm >= Math.max(36, baselineBpm * 2.15)) {
+          cues.push({
+            t: b.startT + 1.2,
+            channel: "blink_spike",
+            weight: 1.15,
+            label: "جهش ناگهانی پلک نسبت به خط پایه • استرس یا دروغ",
+            code: `Blink Spike (${toPersianDigits(Math.round(localBpm))}/m)`
+          });
+          i += windowCount - 1;
+        }
+      }
+
+      const runStart = { au1_4: 0, lip: 0, au20: 0, contempt: 0, fakeSmile: 0, gaze: 0 };
+
+      function checkSustained(key, cond, t, minDur, onFire) {
+        if (cond) {
+          if (!runStart[key]) runStart[key] = t;
+          else if (t - runStart[key] >= minDur) {
+            onFire(runStart[key], t - runStart[key]);
+            runStart[key] = 0;
+          }
+        } else {
+          runStart[key] = 0;
+        }
+      }
+
+      let yawDirChanges = [];
+      let prevYawDir = 0;
+
+      for (let i = 1; i < validFrames.length; i++) {
+        const f = validFrames[i];
+        const pf = validFrames[i - 1];
+        const dt = Math.max(0.03, f.t - pf.t);
+
+        const isThreeQuarter = Math.abs(f.yaw) > 0.26;
+        const readingNotes = isSpeechMode && (f.pitch - base.pitch.med > 0.14 || f.gazeDown > 0.58);
+
+        const zAu14 = zOf(f.au1_4, base.au1_4);
+        checkSustained("au1_4", zAu14 > 2.3 && f.au1_4 > 0.24, f.t, 0.14, (st) => {
+          cues.push({
+            t: st + 0.1,
+            channel: "au1_4",
+            weight: zAu14 > 3.3 ? 1.55 : 1.15,
+            label: "انقباض غیرارادی ابرو (AU1+4) • تنش درونی یا دروغ",
+            code: "FACS AU1+4"
+          });
+        });
+
+        const zLip = zOf(f.au23_24, base.au23_24);
+        checkSustained("lip", zLip > 2.15 && f.au23_24 > 0.34 && f.jawOpen < 0.16, f.t, 0.24, (st) => {
+          cues.push({
+            t: st + 0.15,
+            channel: "lip_press",
+            weight: zLip > 3.1 ? 1.45 : 1.1,
+            label: "فشردن یا پنهان کردن لب‌ها (AU24) • احتمال پنهان‌کاری",
+            code: "FACS AU24/28"
+          });
+        });
+
+        const contemptVal = (!isThreeQuarter ? (f.au14Asym + f.au12Asym * 0.65) : 0);
+        const zContempt = zOf(contemptVal, base.au14);
+        const zSneer = zOf(f.au9, base.au9);
+        const contemptHit = (!isThreeQuarter && zContempt > 2.4 && contemptVal > 0.24) || (zSneer > 2.7 && f.au9 > 0.38);
+        checkSustained("contempt", contemptHit, f.t, 0.12, (st) => {
+          cues.push({
+            t: st + 0.1,
+            channel: "contempt",
+            weight: Math.max(zContempt, zSneer) > 3.3 ? 1.5 : 1.15,
+            label: "ریزحالت پوزخند / تحقیر (AU14) • تناقض با گفتار",
+            code: "FACS AU14/9"
+          });
+        });
+
+        const zAu20 = zOf(f.au20, base.au20);
+        checkSustained("au20", zAu20 > 2.5 && f.au20 > 0.30, f.t, 0.15, (st) => {
+          cues.push({
+            t: st + 0.1,
+            channel: "au20",
+            weight: zAu20 > 3.3 ? 1.4 : 1.05,
+            label: "کشیدگی افقی لب (AU20) • استرس لحظه‌ای یا دروغ",
+            code: "FACS AU20"
+          });
+        });
+
+        const fakeSmileCond = f.au12 > 0.42 && f.au6 < 0.13 && f.jawOpen < 0.25;
+        checkSustained("fakeSmile", fakeSmileCond, f.t, 0.28, (st) => {
+          cues.push({
+            t: st + 0.18,
+            channel: "mask_smile",
+            weight: isSpeechMode ? 0.85 : 1.05,
+            label: "لبخند مصنوعی بدون درگیری چشم • نقاب هیجانی احتمالی",
+            code: "Non-Duchenne"
+          });
+        });
+
+        const dYaw = (f.yaw - pf.yaw) / dt;
+        if (Math.abs(dYaw) > 0.65 && Math.abs(dYaw) < 4.0) {
+          const dir = Math.sign(dYaw);
+          if (prevYawDir !== 0 && dir !== prevYawDir) {
+            yawDirChanges.push(f.t);
+            yawDirChanges = yawDirChanges.filter((ts) => f.t - ts <= 0.75);
+            if (yawDirChanges.length >= 2) {
+              cues.push({
+                t: f.t,
+                channel: "head_micro",
+                weight: 1.15,
+                label: "میکرو-تکذیب سر • ناهماهنگی احتمالی با کلام",
+                code: "Micro Head-Shake"
+              });
+              yawDirChanges = [];
+            }
+          }
+          prevYawDir = dir;
+        }
+
+        if (!isSpeechMode && !readingNotes) {
+          const gVal = Math.max(f.gazeHoriz, f.gazeUp);
+          const zGaze = zOf(gVal, base.gaze);
+          checkSustained("gaze", zGaze > 2.2 && gVal > 0.54, f.t, 0.35, (st) => {
+            cues.push({
+              t: st + 0.2,
+              channel: "gaze",
+              weight: 1.15,
+              label: "فرار ناگهانی نگاه • احتمال تردید یا دروغ",
+              code: "Gaze Aversion"
+            });
+          });
+        }
+      }
+
+      cues.sort((a, b) => a.t - b.t);
+
+      const sensOffset = (sens - 50) / 38;
+      const baseThreshold = isSpeechMode ? 1.85 : 1.45;
+      const triggerThreshold = Math.max(1.05, baseThreshold + sensOffset * 0.75);
+
+      const alerts = [];
+      let cooldownUntil = 0.5;
+
+      for (let i = 0; i < cues.length; i++) {
+        const anchor = cues[i];
+        if (anchor.t < cooldownUntil) continue;
+
+        const windowCues = [anchor];
+        const seenChannels = new Set([anchor.channel]);
+
+        for (let j = i + 1; j < cues.length && cues[j].t - anchor.t <= 2.2; j++) {
+          if (!seenChannels.has(cues[j].channel)) {
+            seenChannels.add(cues[j].channel);
+            windowCues.push(cues[j]);
+          }
+        }
+
+        let totalWeight = windowCues.reduce((sum, c) => sum + c.weight, 0);
+        if (windowCues.length >= 2) totalWeight *= 1.25;
+
+        windowCues.sort((a, b) => b.weight - a.weight);
+        const primary = windowCues[0];
+
+        if (totalWeight >= triggerThreshold) {
+          const triggerT = Math.min(anchor.t + 0.15, rawScan.duration - 0.5);
+          const count = alerts.length + 1;
+          alerts.push({
+            startT: triggerT,
+            endT: triggerT + ALERT_DURATION_SEC,
+            text: primary.label,
+            count,
+            clusterSize: windowCues.length,
+            codes: windowCues.map((c) => c.code)
+          });
+          cooldownUntil = triggerT + ALERT_DURATION_SEC + COOLDOWN_AFTER_ALERT_SEC;
+        }
+      }
+
+      analysisResult = { alerts, baselineBpm };
+      updateBaselineUi(baselineBpm, alerts.length);
+      renderLogList(alerts);
+    }
+
+    function updateBaselineUi(bpm, alertCount) {
+      baselineCard.style.display = "grid";
+      statBpm.textContent = `${toPersianDigits(bpm)} در دقیقه`;
+      const facePct = rawScan.totalFrames
+        ? Math.round((rawScan.faceDetectedFrames / rawScan.totalFrames) * 100)
+        : 0;
+      statFace.textContent = `${toPersianDigits(facePct)}٪`;
+      statClusters.textContent = alertCount ? getCounterLabel(alertCount) : "صداقت کامل";
+      statClusters.style.color = alertCount ? "var(--accent)" : "var(--ok)";
+    }
+
+    function renderLogList(alerts) {
+      if (!alerts.length) {
+        totalCountBadge.textContent = "صداقت کامل";
+        totalCountBadge.style.color = "var(--ok)";
+        eventLog.innerHTML = '<div style="opacity:0.65;">خوشه ناهنجاری رفتاری بالاتر از خط پایه ثبت نشد (صداقت کامل).</div>';
+        return;
+      }
+      totalCountBadge.textContent = getCounterLabel(alerts.length);
+      totalCountBadge.style.color = "var(--accent)";
+      eventLog.innerHTML = "";
+      for (const a of alerts) {
+        const div = document.createElement("div");
+        div.className = "log-item";
+        const clusterTag = a.clusterSize > 1
+          ? `خوشه ${toPersianDigits(a.clusterSize)} نشانه`
+          : "ریزحالت شدید";
+        div.innerHTML = `
+          <div class="log-top">
+            <span><strong>${getCounterLabel(a.count)}:</strong> ${a.text}</span>
+            <span>${formatTime(a.startT)}</span>
+          </div>
+          <div class="log-meta">${clusterTag} • کدها: ${a.codes.join(" + ")}</div>
+        `;
+        eventLog.appendChild(div);
+      }
+    }
+
+    // =========================================================================
+    // ۵. گرافیک HUD پایین تصویر + مرحله ۲ (خروجی روان و سینک صدا)
+    // =========================================================================
+
+    function getHudStateAtTime(t, alerts) {
+      let lieCount = 0;
+      let active = null;
+      for (const a of alerts) {
+        if (t >= a.startT) {
+          lieCount = a.count;
+          if (t <= a.endT) active = a;
+        } else {
+          break;
+        }
+      }
+      if (active) {
+        const progress = Math.max(0, Math.min(1, (active.endT - t) / (active.endT - active.startT)));
+        return { isAlert: true, alertText: active.text, alertProgress: progress, lieCount };
+      }
+      return { isAlert: false, alertText: null, alertProgress: 0, lieCount };
+    }
+
+    function getInterpolatedBox(t, boxes) {
+      if (!boxes.length) return null;
+      let lo = 0;
+      let hi = boxes.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (boxes[mid].t <= t) lo = mid;
+        else hi = mid - 1;
+      }
+
+      const prev = boxes[lo];
+      const next = boxes[lo + 1];
+
+      if (prev.box && next && next.box && next.t - prev.t <= 0.4) {
+        const alpha = Math.max(0, Math.min(1, (t - prev.t) / Math.max(0.001, next.t - prev.t)));
+        return {
+          minX: prev.box.minX + (next.box.minX - prev.box.minX) * alpha,
+          maxX: prev.box.maxX + (next.box.maxX - prev.box.maxX) * alpha,
+          minY: prev.box.minY + (next.box.minY - prev.box.minY) * alpha,
+          maxY: prev.box.maxY + (next.box.maxY - prev.box.maxY) * alpha
+        };
+      }
+
+      for (let i = lo; i >= 0; i--) {
+        if (t - boxes[i].t > 0.45) break;
+        if (boxes[i].box) return boxes[i].box;
+      }
+      return null;
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawFittedText(text, x, y, maxW, baseSize, weight = "700", align = "center") {
+      let size = baseSize;
+      ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+      while (ctx.measureText(text).width > maxW && size > 10) {
+        size -= 1;
+        ctx.font = `${weight} ${size}px Vazirmatn, Tahoma, sans-serif`;
+      }
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.direction = "rtl";
+      ctx.fillText(text, x, y);
+    }
+
+    function drawBottomHud(W, H, state, timeSec) {
+      const unit = Math.min(W, H) / 720;
+      const disclaimer = disclaimerInput.value.trim();
+      const disclaimerH = disclaimer ? Math.max(28, Math.round(H * 0.048)) : 0;
+      const statusH = Math.max(42, Math.round(H * 0.068));
+      const marginX = Math.round(14 * unit);
+      const gapY = Math.round(8 * unit);
+      const pulse = 0.6 + 0.4 * Math.sin(timeSec * 9);
+
+      if (disclaimer) {
+        ctx.save();
+        ctx.fillStyle = "rgba(12, 14, 18, 0.88)";
+        ctx.fillRect(0, H - disclaimerH, W, disclaimerH);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.fillRect(0, H - disclaimerH, W, 1);
+        ctx.fillStyle = "#d8dee9";
+        const discFont = Math.max(11, Math.round(Math.min(W, H) * 0.023));
+        drawFittedText(disclaimer, W / 2, H - disclaimerH / 2, W - 24, discFont, "500", "center");
+        ctx.restore();
+      }
+
+      ctx.save();
+      const boxY = H - disclaimerH - statusH - gapY;
+      let boxW, boxX, displayText, bgColor, borderColor, dotColor, textColor;
+
+      if (state.isAlert && state.alertText) {
+        displayText = state.alertText;
+        boxW = Math.min(W - marginX * 2, Math.round(640 * unit));
+        boxX = (W - boxW) / 2;
+        bgColor = "rgba(153, 27, 27, 0.94)";
+        borderColor = "rgba(252, 165, 165, 0.9)";
+        dotColor = `rgba(255, 255, 255, ${pulse})`;
+        textColor = "#ffffff";
+      } else if (state.lieCount === 0) {
+        displayText = "صداقت کامل";
+        boxW = Math.min(W - marginX * 2, Math.round(250 * unit));
+        boxX = (W - boxW) / 2;
+        bgColor = "rgba(18, 22, 28, 0.88)";
+        borderColor = "rgba(46, 204, 113, 0.65)";
+        dotColor = "#2ecc71";
+        textColor = "#ecfdf5";
+      } else {
+        displayText = getCounterLabel(state.lieCount);
+        boxW = Math.min(W - marginX * 2, Math.round(250 * unit));
+        boxX = (W - boxW) / 2;
+        bgColor = "rgba(28, 16, 18, 0.90)";
+        borderColor = "rgba(239, 68, 68, 0.85)";
+        dotColor = "#ef4444";
+        textColor = "#fee2e2";
+      }
+
+      const radius = Math.round(12 * unit);
+      drawRoundedRect(boxX, boxY, boxW, statusH, radius);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = Math.max(1.5, 2 * unit);
+      ctx.stroke();
+
+      if (state.isAlert && state.alertProgress > 0) {
+        const barPad = Math.round(10 * unit);
+        const barMaxW = boxW - barPad * 2;
+        const barW = Math.max(0, barMaxW * state.alertProgress);
+        const barH = Math.max(2.5, 3.5 * unit);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.fillRect(boxX + barPad, boxY + statusH - barH - 2, barMaxW, barH);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(boxX + barPad + (barMaxW - barW), boxY + statusH - barH - 2, barW, barH);
+      }
+
+      const baseFont = Math.max(14, Math.round(20 * unit));
+      ctx.font = `700 ${baseFont}px Vazirmatn, Tahoma, sans-serif`;
+      const measuredW = Math.min(ctx.measureText(displayText).width, boxW - 44 * unit);
+      const dotR = Math.max(4, 5.5 * unit);
+      const dotGap = 10 * unit;
+      const totalContentW = measuredW + dotR * 2 + dotGap;
+      const rightStart = boxX + (boxW + totalContentW) / 2;
+
+      ctx.beginPath();
+      ctx.arc(rightStart - dotR, boxY + statusH / 2, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = dotColor;
+      ctx.fill();
+
+      ctx.fillStyle = textColor;
+      drawFittedText(
+        displayText,
+        rightStart - dotR * 2 - dotGap,
+        boxY + statusH / 2,
+        boxW - 44 * unit,
+        baseFont,
+        "700",
+        "right"
+      );
+      ctx.restore();
+    }
+
+    function drawOverlay(normBox, state, W, H, timeSec) {
+      const unit = Math.min(W, H) / 720;
+      const disclaimerH = disclaimerInput.value.trim() ? Math.max(28, Math.round(H * 0.048)) : 0;
+      const pulse = 0.65 + 0.35 * Math.sin(timeSec * 8);
+
+      if (state.isAlert && showRedBorderEl.checked) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(229, 57, 53, ${0.45 + 0.4 * pulse})`;
+        ctx.lineWidth = Math.max(4, 7 * unit);
+        ctx.strokeRect(
+          ctx.lineWidth / 2,
+          ctx.lineWidth / 2,
+          W - ctx.lineWidth,
+          H - disclaimerH - ctx.lineWidth
+        );
+        ctx.restore();
+      }
+
+      if (showFaceBoxEl.checked && normBox) {
+        const padX = (normBox.maxX - normBox.minX) * 0.14;
+        const padY = (normBox.maxY - normBox.minY) * 0.16;
+        const x = Math.max(8, (normBox.minX - padX) * W);
+        const y = Math.max(8, (normBox.minY - padY) * H);
+        const w = Math.min(W - 16, (normBox.maxX - normBox.minX + padX * 2) * W);
+        const h = Math.min(H - disclaimerH - 16, (normBox.maxY - normBox.minY + padY * 2) * H);
+        const corner = Math.max(12, Math.min(w, h) * 0.16);
+
+        ctx.save();
+        ctx.strokeStyle = state.isAlert ? "#ef4444" : "rgba(226, 232, 240, 0.78)";
+        ctx.lineWidth = Math.max(2, 3 * unit);
+        ctx.beginPath();
+        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+        ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
+        ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawBottomHud(W, H, state, timeSec);
+    }
+
+    function pickFastMobileCodec() {
+      const candidates = [
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4;codecs=avc1,mp4a.40.2",
+        "video/mp4",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      for (const m of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return "";
+    }
+
+    function getSyncedAudioTracks() {
+      try {
+        const elStream = srcVideo.captureStream
+          ? srcVideo.captureStream()
+          : (srcVideo.mozCaptureStream ? srcVideo.mozCaptureStream() : null);
+        if (elStream) {
+          const tracks = elStream.getAudioTracks();
+          if (tracks && tracks.length > 0) return tracks;
+        }
+      } catch (e) {
+        console.warn("captureStream fallback:", e);
+      }
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!fallbackAudioCtx) {
+          fallbackAudioCtx = new AudioContextClass();
+          fallbackSource = fallbackAudioCtx.createMediaElementSource(srcVideo);
+          fallbackDest = fallbackAudioCtx.createMediaStreamDestination();
+          fallbackSource.connect(fallbackDest);
+          fallbackSource.connect(fallbackAudioCtx.destination);
+        }
+        if (fallbackAudioCtx.state === "suspended") fallbackAudioCtx.resume();
+        return fallbackDest.stream.getAudioTracks();
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function runPlaybackOrExportPass(record) {
+      mode = record ? "exporting" : "previewing";
+      abortFlag = false;
+      fitCanvases();
+
+      const boxes = rawScan.boxes;
+      const alerts = analysisResult.alerts;
+
+      srcVideo.playbackRate = 1.0;
+      srcVideo.muted = false;
+      srcVideo.volume = 1.0;
+      await seekVideoTo(0);
+
+      const W = outCanvas.width;
+      const H = outCanvas.height;
+      ctx.drawImage(srcVideo, 0, 0, W, H);
+      drawOverlay(getInterpolatedBox(0, boxes), getHudStateAtTime(0, alerts), W, H, 0);
+
+      setStatus(record ? "مرحله ۲ از ۲: ذخیره روان و سینک..." : "پخش پیش‌نمایش روان...", "busy");
+      setProgress(record ? "مرحله ۲: ضبط خروجی بدون لگ..." : "پخش پیش‌نمایش...", 0, false);
+
+      await srcVideo.play();
+
+      if (record) {
+        recordedChunks = [];
+        const canvasStream = outCanvas.captureStream(30);
+        const audioTracks = getSyncedAudioTracks();
+        const combined = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...audioTracks
+        ]);
+
+        const mimeType = pickFastMobileCodec();
+        const maxDim = Number(maxResEl.value) || 720;
+        const bitrate = maxDim >= 1080 ? 4800000 : maxDim >= 720 ? 3200000 : 2000000;
+        const opts = mimeType
+          ? { mimeType, videoBitsPerSecond: bitrate, audioBitsPerSecond: 128000 }
+          : { videoBitsPerSecond: bitrate };
+
+        mediaRecorder = new MediaRecorder(combined, opts);
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          const finalMime = mediaRecorder.mimeType || mimeType || "video/webm";
+          const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+          const blob = new Blob(recordedChunks, { type: finalMime });
+          if (outputUrl) URL.revokeObjectURL(outputUrl);
+          outputUrl = URL.createObjectURL(blob);
+
+          downloadLink.href = outputUrl;
+          downloadLink.download = `news-facs-${Date.now()}.${ext}`;
+          downloadLink.textContent = `ذخیره ویدیوی خروجی (.${ext.toUpperCase()})`;
+          downloadLink.style.display = "block";
+          downloadLink.click();
+          setStatus("ویدیو با موفقیت ذخیره شد", "ready");
+          setProgress("ذخیره کامل شد", 100, false);
+        };
+        mediaRecorder.start(250);
+      }
+
+      const useRVFC = typeof srcVideo.requestVideoFrameCallback === "function";
+
+      function finishPass() {
+        srcVideo.pause();
+        if (record && mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        } else {
+          setStatus("آماده (آفلاین فعال)", "ready");
+          setProgress("پیش‌نمایش تمام شد", 100, false);
+        }
+        mode = "idle";
+        btnStop.style.display = "none";
+        enableButtons();
+      }
+
+      function renderLoop() {
+        if (abortFlag || mode === "idle") return;
+        if (srcVideo.ended) {
+          finishPass();
+          return;
+        }
+
+        const t = srcVideo.currentTime;
+        const dur = srcVideo.duration || 1;
+
+        ctx.drawImage(srcVideo, 0, 0, W, H);
+        const box = getInterpolatedBox(t, boxes);
+        const state = getHudStateAtTime(t, alerts);
+        drawOverlay(box, state, W, H, t);
+
+        setProgress(
+          record ? "مرحله ۲: ضبط خروجی بدون لگ..." : "پخش پیش‌نمایش...",
+          (t / dur) * 100,
+          false
+        );
+
+        if (useRVFC) {
+          vfcId = srcVideo.requestVideoFrameCallback(renderLoop);
+        } else {
+          rafId = requestAnimationFrame(renderLoop);
+        }
+      }
+
+      srcVideo.onended = () => {
+        srcVideo.onended = null;
+        if (mode === "exporting" || mode === "previewing") finishPass();
+      };
+
+      if (useRVFC) {
+        vfcId = srcVideo.requestVideoFrameCallback(renderLoop);
+      } else {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    }
+
+    async function startFlow(record) {
+      if (!faceLandmarker || !srcVideo.src) return;
+      cancelAll();
+
+      btnPreview.disabled = true;
+      btnRecord.disabled = true;
+      btnStop.style.display = "block";
+      downloadLink.style.display = "none";
+
+      if (!rawScan.valid) {
+        const ok = await runFeatureExtractionPass();
+        if (!ok || abortFlag) {
+          mode = "idle";
+          btnStop.style.display = "none";
+          enableButtons();
+          return;
+        }
+      } else {
+        runScientificAnalysisEngine();
+      }
+
+      await runPlaybackOrExportPass(record);
+    }
+
+    function cancelAll() {
+      abortFlag = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (vfcId && typeof srcVideo.cancelVideoFrameCallback === "function") {
+        srcVideo.cancelVideoFrameCallback(vfcId);
+      }
+      srcVideo.onended = null;
+      if (!srcVideo.paused) srcVideo.pause();
+
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.onstop = null;
+        mediaRecorder.stop();
+      }
+      mode = "idle";
+      btnStop.style.display = "none";
+      if (faceLandmarker && srcVideo.src) {
+        enableButtons();
+        setStatus("آماده (آفلاین فعال)", "ready");
+      }
+    }
+
+    btnPreview.addEventListener("click", () => startFlow(false));
+    btnRecord.addEventListener("click", () => startFlow(true));
+    btnStop.addEventListener("click", cancelAll);
+  </script>
+</body>
+</html>
